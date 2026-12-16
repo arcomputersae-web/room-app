@@ -1,135 +1,343 @@
-<!-- ==================== TAB 1: DASHBOARD & BUNK BEDS ==================== -->
-    <section id="tab-dashboard" class="tab-content space-y-5">
-      <!-- Room Dashboard Banner + KPI Strip -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 id="dash-room-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Room Dashboard</h2>
-              <span id="dash-room-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Active</span>
-            </div>
-            <p id="dash-room-subtitle" class="text-xs text-slate-500 mt-0.5">Bunk layout, rent collection, advance taken, and pending balance</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="toggleAllRentPrivacy()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-slate-200 transition">
-              👁️ Toggle Rent Visibility
-            </button>
-            <button onclick="openAdvanceModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm transition">
-              + Advance Taken
-            </button>
-            <button onclick="switchTab('billing')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-              Open Billing →
-            </button>
-          </div>
-        </div>
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Room 79 & 76" />
+  <link id="pwa-manifest-link" rel="manifest" />
+  <title>Room 79 & Room 76 Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Fallback styling so Preview looks clean even if CDN is slow */
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+    }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-        <div id="dash-kpi-grid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+      <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 p-2.5 rounded-xl font-extrabold text-sm shadow-inner">R79/76</div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold leading-tight">Room 79 & 76 Bed-Space Manager</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300">Bunk Beds • Mattress • Selective Water Bill • Landlord Rent Tracker</p>
+        </div>
       </div>
 
-      <!-- Bunk Grid Container -->
-      <div id="bunk-grid-container" class="space-y-6"></div>
+      <!-- Room Switcher -->
+      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+        <button type="button" onclick="selectRoom('ALL')" id="room-btn-ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">All Rooms</button>
+        <button type="button" onclick="selectRoom('79')" id="room-btn-79" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Room 79</button>
+        <button type="button" onclick="selectRoom('76')" id="room-btn-76" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">Room 76</button>
+      </div>
 
-      <!-- Dashboard Resident Paid & Pending Rent Overview -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900">Resident Rent Paid, Advance & Pending Summary</h3>
-            <p class="text-xs text-slate-500">Live view of each resident's monthly/stay rent, advance taken, paid amount, and pending balance.</p>
+      <!-- Header Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="install-app-btn" onclick="handleInstallAppClick()" class="px-3 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-xs font-bold shadow-sm transition">
+          📲 Install App
+        </button>
+        <button type="button" onclick="openSettingsModal()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-bold">
+          ⚙️ Settings
+        </button>
+        <button type="button" onclick="toggleRentMask()" class="rent-eye-btn px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-bold">
+          🙈 Show Rents
+        </button>
+        <button type="button" onclick="openAdvanceModal()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold">
+          + Advance
+        </button>
+        <button type="button" onclick="openAddMemberModal()" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs sm:text-sm font-bold">
+          + नया सदस्य (Assign Bed)
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-slate-800 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto">
+        <button type="button" onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-400 text-white whitespace-nowrap">
+          📊 Dashboard
+        </button>
+        <button type="button" onclick="switchTab('beds')" id="tab-btn-beds" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap">
+          🛏️ Bunk Beds
+        </button>
+        <button type="button" onclick="switchTab('billing')" id="tab-btn-billing" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap">
+          🧾 Rent & Shortfall
+        </button>
+        <button type="button" onclick="switchTab('water')" id="tab-btn-water" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap">
+          💧 Water & Bottles
+        </button>
+        <button type="button" onclick="switchTab('history')" id="tab-btn-history" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap">
+          📅 Stay History
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-section active space-y-5">
+      <!-- Room Context Banner -->
+      <div class="bg-gradient-to-r from-indigo-600 to-blue-700 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="banner-room-badge" class="px-2.5 py-0.5 bg-white/20 rounded-lg text-xs font-extrabold uppercase tracking-wider">ROOM 79</span>
+            <span id="banner-capacity-pill" class="text-xs text-indigo-100 font-medium">5 Bunk Beds • Rentable & Storage Slots</span>
           </div>
-          <span id="dash-rent-month-badge" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">Current Month</span>
+          <h2 id="banner-title" class="text-lg sm:text-xl font-extrabold mt-1">Room 79 Dashboard — बेड, किराया और हिसाब</h2>
+          <p id="banner-subtitle" class="text-xs text-indigo-100 mt-0.5">Rent Masking (🙈/👁️) • Advance Adjustment • Water Bottle Auto-Split</p>
         </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="switchTab('beds')" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl text-xs font-extrabold shadow-sm transition">
+            🛏️ View Bunk Beds
+          </button>
+          <button type="button" onclick="switchTab('billing')" class="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-xl text-xs font-bold transition">
+            🧾 Monthly Billing →
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 KPI Cards Matching Reference Layout -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Landlord Room Rent</span>
+            <button type="button" onclick="toggleRentMask()" class="rent-eye-btn text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 hover:bg-slate-200">🙈 Show Rents</button>
+          </div>
+          <div class="mt-1.5 flex items-baseline justify-between">
+            <h3 id="kpi-landlord-rent" class="text-xl font-extrabold text-slate-900">••••</h3>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Monthly</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">मकान मालिक का किराया</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tenants Rent Sum</span>
+          <div class="mt-1.5 flex items-baseline justify-between">
+            <h3 id="kpi-expected-rent" class="text-xl font-extrabold text-indigo-700">••••</h3>
+            <span id="kpi-margin-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">••••</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">सदस्यों का कुल किराया</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Bed Occupancy</span>
+          <div class="mt-1.5 flex items-baseline justify-between">
+            <h3 id="kpi-occupancy" class="text-xl font-extrabold text-slate-900">0 / 0</h3>
+            <span id="kpi-vacant-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0 Vacant</span>
+          </div>
+          <p id="kpi-storage-hint" class="text-[11px] text-slate-500 mt-1">Upper Storage Slots</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Collected This Month</span>
+          <div class="mt-1.5 flex items-baseline justify-between">
+            <h3 id="kpi-collected" class="text-xl font-extrabold text-emerald-600">••••</h3>
+            <span id="kpi-month-tag" class="text-[11px] font-semibold text-slate-500">Current</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">इस महीने जमा किराया</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Shortfall / कम किराया</span>
+          <div class="mt-1.5 flex items-baseline justify-between">
+            <h3 id="kpi-shortfall" class="text-xl font-extrabold text-rose-600">••••</h3>
+            <span id="kpi-shortfall-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">0 Members</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">कम दिया या बाकी किराया</p>
+        </div>
+      </div>
+
+      <!-- Dashboard Rent Paid, Advance Taken & Pending Summary -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Resident Rent Paid, Advance Taken & Pending Summary</h3>
+            <p class="text-xs text-slate-500">Advance लेने पर महीने के किराए में अपने आप घटकर (adjust होकर) हिसाब दिखता है।</p>
+          </div>
+          <button type="button" onclick="openAdvanceModal()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold">
+            + Advance Taken
+          </button>
+        </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th class="py-2.5 px-3">Room & Slot</th>
-                <th class="py-2.5 px-3">Resident</th>
-                <th class="py-2.5 px-3">Bill Total</th>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-2.5 px-3">Room & Bed</th>
+                <th class="py-2.5 px-3">Member</th>
+                <th class="py-2.5 px-3">Rent</th>
                 <th class="py-2.5 px-3">Advance Taken</th>
                 <th class="py-2.5 px-3">Paid</th>
                 <th class="py-2.5 px-3">Pending</th>
-                <th class="py-2.5 px-3 text-right">Quick Action</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody id="dash-rent-summary-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            <tbody id="dashboard-rent-summary-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 2: MONTHLY & DAY-WISE BILLING ==================== -->
-<!-- ... existing code ... -->
-                <th class="py-3 px-3">Total Payable</th>
-                <th class="py-3 px-3">Adv / Paid vs Shortfall</th>
-                <th class="py-3 px-4 text-right">Actions</th>
+    <!-- ==================== TAB 2: BUNK BEDS ==================== -->
+    <section id="tab-beds" class="tab-section space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">बंक बेड चार्ट (Color-Coded Bunk Bed Layout — Ground, Middle & Upper)</h3>
+          <p class="text-xs text-slate-500">हर बंक बेड का रंग अलग है ताकि बेड का स्तर आसानी से पहचाना जा सके और Notice दिन सेट करें।</p>
+          <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[11px] font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">Ground Bed (Green)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200">Middle Bed (Blue)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">Upper Bed (Amber)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">📦 Luggage Storage</span>
+          </div>
+        </div>
+        <button type="button" onclick="openAddMemberModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">
+          + Assign Bed
+        </button>
+      </div>
+      <div id="bunk-grid-container" class="space-y-6"></div>
+    </section>
+
+    <!-- ==================== TAB 3: BILLING & SHORTFALL ==================== -->
+    <section id="tab-billing" class="tab-section space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">मासिक किराया, Advance Adjustment और कम भुगतान (Shortfall)</h3>
+          <p class="text-xs text-slate-500">Net Payable = Fixed/Day-Wise Rent + Water Share - Advance Taken</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="bill-month-select" onchange="renderBillingTab()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold"></select>
+          <select id="bill-year-select" onchange="renderBillingTab()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold"></select>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-3 px-3">Room & Bed</th>
+                <th class="py-3 px-3">Member</th>
+                <th class="py-3 px-3">Rent</th>
+                <th class="py-3 px-3">Water</th>
+                <th class="py-3 px-3">Advance</th>
+                <th class="py-3 px-3">Net Payable</th>
+                <th class="py-3 px-3">Paid / Shortfall</th>
+                <th class="py-3 px-3 text-right">Pay</th>
               </tr>
             </thead>
-            <tbody id="billing-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="billing-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 3: WATER BOTTLE DELIVERIES & SELECTIVE SPLIT ==================== -->
-    <section id="tab-water" class="tab-content hidden space-y-5">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- ==================== TAB 4: WATER & BOTTLE DELIVERY AUTO-SPLIT ==================== -->
+    <section id="tab-water" class="tab-section space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900">Water Bottle Delivery Log & Drinker Auto-Split</h3>
-            <p class="text-xs text-slate-500">Log delivery date, bottle count, and bottle price—total bottle cost auto-splits equally among residents who drink water.</p>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">💧 Water Bill & Bottle Delivery Auto-Split</h3>
+            <p class="text-xs text-slate-500">पानी की बोतल की तारीख, संख्या और रेट डालते ही कुल राशि पानी पीने वालों में बराबर बँटती है।</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="water-room-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold outline-none">
+            <select id="water-room-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl text-xs sm:text-sm font-bold">
               <option value="79">Room 79</option>
               <option value="76">Room 76</option>
             </select>
-            <select id="water-month-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold outline-none"></select>
-            <select id="water-year-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold outline-none"></select>
+            <select id="water-month-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold"></select>
+            <select id="water-year-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold"></select>
           </div>
         </div>
 
-        <!-- Add Bottle Delivery Form -->
-        <form onsubmit="addWaterBottleDelivery(event)" class="bg-sky-50/80 border border-sky-200 rounded-xl p-3.5 space-y-3">
-          <div class="text-xs font-extrabold text-sky-950 uppercase tracking-wider">+ Log Water Bottle Delivery</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-            <div>
-              <label class="block text-[11px] font-bold text-sky-950 mb-1">Delivery Date *</label>
-              <input type="date" id="wb-date" required class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-xs font-semibold outline-none" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-sky-950 mb-1">Bottles Delivered *</label>
-              <input type="number" id="wb-bottles" required min="1" step="1" value="2" oninput="recalcBottleEntryPreview()" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-sm font-extrabold text-slate-900 outline-none" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-sky-950 mb-1">Price / Bottle (₹) *</label>
-              <input type="number" id="wb-price" required min="0" step="0.5" value="15" oninput="recalcBottleEntryPreview()" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-sm font-extrabold text-indigo-700 outline-none" />
-            </div>
-            <div class="bg-white border border-sky-200 rounded-xl px-3 py-2">
-              <div class="text-[10px] font-bold uppercase text-slate-500">Entry Amount</div>
-              <div id="wb-entry-total" class="text-sm font-extrabold text-emerald-700">₹30</div>
-            </div>
-            <div>
-              <button type="submit" class="w-full py-2.5 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition">
-                + Add & Auto-Split
-              </button>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
+            <label class="block text-xs font-bold text-sky-900 mb-1">Extra / Fixed Room Water Bill (₹)</label>
+            <input type="number" id="calc-water-total" min="0" step="1" oninput="updateWaterPreviewOnly()" placeholder="0" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-base font-extrabold text-slate-900" />
+            <p class="text-[11px] text-sky-700 mt-1">नीचे की Bottle Delivery entries भी इसमें अपने आप जुड़ती हैं</p>
           </div>
-        </form>
 
-        <!-- Bottle Deliveries Table for Selected Room & Month -->
-        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-800">Bottle Deliveries This Month</span>
-            <span id="wb-month-summary" class="text-xs font-bold text-sky-800">0 Bottles • ₹0 Total</span>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-emerald-900">Share Per Drinker (प्रति व्यक्ति हिस्सा)</span>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="calc-per-drinker" class="text-2xl font-extrabold text-emerald-700">₹0</span>
+                <span id="calc-drinker-ratio" class="text-xs font-semibold text-emerald-800">(0 / 0 drinking)</span>
+              </div>
+            </div>
+            <button type="button" onclick="saveWaterBillToMonth()" class="mt-3 w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">
+              Apply & Save to Month Bill
+            </button>
           </div>
+        </div>
+
+        <!-- Drinker Checklist -->
+        <div>
+          <h4 class="text-xs font-bold uppercase text-slate-500 mb-2">पानी पीने वाले सदस्य चुनें (Water Drinkers)</h4>
+          <div id="water-members-checklist" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Bottle Delivery Log -->
+        <div class="pt-4 border-t border-slate-200 space-y-3">
+          <h4 class="text-sm font-bold text-slate-900">🍾 Log Water Bottle Delivery</h4>
+          <form onsubmit="addWaterBottleDelivery(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 bg-sky-50/70 p-3.5 rounded-xl border border-sky-200 items-end">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Delivery Date *</label>
+              <input type="date" id="wb-date" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Bottles Delivered *</label>
+              <input type="number" id="wb-bottles" required min="1" step="1" oninput="updateBottleEntryPreview()" placeholder="e.g. 2" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Price / Bottle (₹) *</label>
+              <input type="number" id="wb-price" required min="0" step="0.5" oninput="updateBottleEntryPreview()" placeholder="e.g. 15" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Entry Amount</label>
+              <div id="wb-entry-total" class="px-3 py-2 bg-white border border-sky-200 rounded-xl text-xs font-extrabold text-sky-800">₹0</div>
+            </div>
+            <button type="submit" class="w-full py-2 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold">
+              + Add & Auto-Split
+            </button>
+          </form>
+
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
                   <th class="py-2 px-3">Date</th>
                   <th class="py-2 px-3">Bottles</th>
                   <th class="py-2 px-3">Price / Bottle</th>
-                  <th class="py-2 px-3">Total Cost</th>
+                  <th class="py-2 px-3">Total</th>
                   <th class="py-2 px-3 text-right">Action</th>
                 </tr>
               </thead>
@@ -137,541 +345,1103 @@
             </table>
           </div>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
-            <label class="block text-xs font-bold text-sky-900 mb-1">Total Room Water Bill (₹)</label>
-            <input type="number" id="calc-water-total" min="0" step="1" oninput="updateWaterPreviewOnly()" placeholder="e.g. 100" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-base font-extrabold text-slate-900 outline-none" />
-            <p class="text-[11px] text-sky-700 mt-1">Auto-summed from bottle deliveries (or edit manually)</p>
-          </div>
-
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
-            <label class="block text-xs font-bold text-amber-900 mb-1">Common Fine / Notice Charge (₹)</label>
-            <input type="number" id="calc-fine-total" min="0" step="1" oninput="updateWaterPreviewOnly()" placeholder="0" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-base font-extrabold text-slate-900 outline-none" />
-            <p class="text-[11px] text-amber-800 mt-1">Split equally across all active residents in the room</p>
-          </div>
-
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between">
-            <div>
-              <span class="text-xs font-bold text-emerald-900">Share Per Drinker</span>
-              <div class="mt-1 flex items-baseline gap-2">
-                <span id="calc-per-drinker" class="text-2xl font-extrabold text-emerald-700">₹0</span>
-                <span id="calc-drinker-ratio" class="text-xs font-semibold text-emerald-800">(0 / 0 drinking)</span>
-              </div>
-            </div>
-            <button onclick="saveWaterBillToMonth()" class="mt-3 w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-              Apply & Save to Month Bill
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Select Residents Who Drink Water</h4>
-          <div id="water-members-checklist" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-        </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 4B: ADVANCE TAKEN LOG ==================== -->
-    <section id="tab-advances" class="tab-content hidden space-y-5">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Advance Payments Taken by Residents</h3>
-          <p class="text-xs text-slate-500">Record money/advance taken by residents from you—automatically deducted from their selected month's rent bill.</p>
-        </div>
-        <button onclick="openAdvanceModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition">
-          + Record Advance Taken
-        </button>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+    <!-- ==================== TAB 5: STAY HISTORY ==================== -->
+    <section id="tab-history" class="tab-section space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+        <h3 class="text-base font-bold text-slate-900 mb-3">📅 Stay History & Days Calculation</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th class="py-3 px-4">Room & Resident</th>
-                <th class="py-3 px-3">Adjusted Month</th>
-                <th class="py-3 px-3">Date Taken</th>
-                <th class="py-3 px-3">Amount</th>
-                <th class="py-3 px-3">Note</th>
-                <th class="py-3 px-4 text-right">Actions</th>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-2.5 px-3">Room & Bed</th>
+                <th class="py-2.5 px-3">Member</th>
+                <th class="py-2.5 px-3">Join Date</th>
+                <th class="py-2.5 px-3">Stay Days</th>
+                <th class="py-2.5 px-3">Rent</th>
               </tr>
             </thead>
-            <tbody id="advances-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="history-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
+  </main>
 
-    <!-- Advance Taken Modal -->
-    <div id="advance-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-        <div class="px-5 py-4 bg-amber-500 text-white flex items-center justify-between">
-          <h3 class="font-bold text-base">Record Advance Taken by Resident</h3>
-          <button type="button" onclick="closeModal('advance-modal')" class="text-white/80 hover:text-white text-xl font-bold leading-none">&times;</button>
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add / Edit Member Modal (with Day-Wise Stay Calculator) -->
+  <div id="member-modal" class="modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="member-modal-title" class="text-lg font-bold text-slate-900">सदस्य जोड़ें / अपडेट करें</h3>
+        <button type="button" onclick="closeModal('member-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="saveMemberForm(event)" class="space-y-3">
+        <input type="hidden" id="edit-member-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Room *</label>
+            <select id="m-room" onchange="populateAvailableSlotsDropdown()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold">
+              <option value="79">Room 79</option>
+              <option value="76">Room 76</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Bed Slot *</label>
+            <select id="m-slot" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold"></select>
+          </div>
         </div>
-        <form onsubmit="saveAdvanceTaken(event)" class="p-5 space-y-3.5">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Resident *</label>
-            <select id="adv-member-id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none"></select>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
+            <input type="text" id="m-name" required placeholder="Member Name" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone</label>
+            <input type="text" id="m-phone" placeholder="Phone Number" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rent (₹) *</label>
+            <input type="number" id="m-rent" required min="0" step="1" oninput="recalcDayWiseCalculator()" placeholder="e.g. 220" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-extrabold text-indigo-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Join Date *</label>
+            <input type="date" id="m-joindate" required onchange="recalcDayWiseCalculator()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- Day-Wise Stay Calculator -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="m-daywise-enabled" onchange="recalcDayWiseCalculator()" class="w-4 h-4 accent-indigo-600" />
+              <span class="text-xs font-extrabold text-indigo-950">📆 Day-Wise Stay Calculator</span>
+            </label>
+            <select id="m-daywise-basis" onchange="recalcDayWiseCalculator()" class="px-2 py-1 bg-white border border-indigo-200 rounded-lg text-[11px] font-bold">
+              <option value="30">÷ 30 Days</option>
+              <option value="CALENDAR">÷ Month Days</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Deduct From Month *</label>
-              <input type="month" id="adv-for-month" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none" />
+              <label class="block text-[10px] font-bold text-indigo-900">Days</label>
+              <input type="number" id="m-stay-days" min="1" max="365" value="5" oninput="recalcDayWiseCalculator()" class="w-full px-2 py-1 bg-white border border-indigo-300 rounded-lg text-xs font-extrabold" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Date Taken *</label>
-              <input type="date" id="adv-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none" />
+              <label class="block text-[10px] font-bold text-indigo-900">Per Day</label>
+              <div id="m-per-day-rate" class="px-2 py-1 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-indigo-700">₹0/day</div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-900">Days Rent</label>
+              <div id="m-total-days-rent" class="px-2 py-1 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-emerald-700">₹0</div>
             </div>
           </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="m-daywise-end-date" class="text-indigo-800 font-semibold">End Date: —</span>
+            <button type="button" onclick="applyDayWiseRentToField()" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-bold">Use in Rent</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Advance Amount (₹) *</label>
-            <input type="number" id="adv-amount" required min="1" step="1" placeholder="e.g. 200" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-extrabold text-amber-700 outline-none" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Water Drinker?</label>
+            <select id="m-water" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+              <option value="YES">Yes (पानी पीता है)</option>
+              <option value="NO">No (नहीं पीता)</option>
+            </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Note (Optional)</label>
-            <input type="text" id="adv-note" placeholder="e.g. Personal emergency / cash given" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="m-status" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+              <option value="ACTIVE">Active</option>
+              <option value="ON_NOTICE">On Notice</option>
+            </select>
           </div>
-          <div class="pt-2 flex justify-end gap-2">
-            <button type="button" onclick="closeModal('advance-modal')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm">Save Advance</button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('member-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Advance Payment Taken Modal -->
+  <div id="advance-modal" class="modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">💸 Advance Payment Taken</h3>
+        <button type="button" onclick="closeModal('advance-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form onsubmit="saveAdvanceTakenForm(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Member *</label>
+          <select id="adv-member-id" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Advance (₹) *</label>
+            <input type="number" id="adv-amount" required min="1" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-extrabold text-amber-800" />
           </div>
-        </form>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Adjust Month *</label>
+            <input type="month" id="adv-for-month" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('advance-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold">Save Advance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="payment-modal" class="modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">💵 Record Rent Payment</h3>
+        <button type="button" onclick="closeModal('payment-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form onsubmit="saveBillPayment(event)" class="space-y-3">
+        <input type="hidden" id="pay-member-id" />
+        <div id="pay-summary-box" class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Total Paid Amount (₹) *</label>
+          <input type="number" id="pay-amount" required min="0" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-base font-extrabold text-emerald-700" />
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('payment-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Install App Guide Modal (Desktop & Mobile) -->
+  <div id="install-modal" class="modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">📲 Desktop और Mobile पर Install करें</h3>
+          <p class="text-xs text-slate-500">ऐप की तरह Shortcut / Standalone Window में खोलने के तरीके</p>
+        </div>
+        <button type="button" onclick="closeModal('install-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-700">
+        <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+          <div class="font-extrabold text-indigo-950 text-sm">💻 Desktop (Chrome / Edge / Brave)</div>
+          <p>1. ब्राउज़र के ऊपर दाईं ओर <strong>Install (⊕)</strong> आइकन या <strong>⋮ (Menu) → Cast, save, and share → Install page as app</strong> पर क्लिक करें।</p>
+          <p>2. या <strong>⋮ → More tools → Create shortcut...</strong> चुनें और <strong>"Open as window"</strong> टिक करके <strong>Create</strong> दबाएँ।</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <div class="font-extrabold text-emerald-950 text-sm">📱 Android Mobile (Chrome)</div>
+          <p>1. फ़ाइल को Chrome में खोलें और ऊपर दाईं ओर <strong>⋮ (Three Dots)</strong> पर टैप करें।</p>
+          <p>2. <strong>"Add to Home screen"</strong> या <strong>"Install app"</strong> चुनें—Home Screen पर ऐप आइकन बन जाएगा।</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <div class="font-extrabold text-amber-950 text-sm">🍎 iPhone / iPad (Safari)</div>
+          <p>1. Safari में नीचे <strong>Share (□↑)</strong> बटन पर टैप करें।</p>
+          <p>2. नीचे स्क्रॉल करके <strong>"Add to Home Screen"</strong> चुनें और <strong>Add</strong> दबाएँ।</p>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeModal('install-modal')" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold">
+          ठीक है / Close
+        </button>
       </div>
     </div>
-    // ==================== TAB & ROOM SWITCHING ====================
-    function switchTab(tabName) {
-      const targetTab = tabName || 'dashboard';
-      document.querySelectorAll('.tab-content').forEach(el => {
-        el.classList.add('hidden');
-        el.style.display = 'none';
-      });
-      const activeSection = document.getElementById('tab-' + targetTab) || document.getElementById('tab-dashboard');
-      if (activeSection) {
-        activeSection.classList.remove('hidden');
-        activeSection.style.display = 'block';
+  </div>
+
+  <!-- Settings Modal (Landlord Rent & Room Config) -->
+  <div id="settings-modal" class="modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">⚙️ Room & Landlord Rent Settings</h3>
+          <p class="text-xs text-slate-500">मकान मालिक का किराया, रूम नाम और डेटा विकल्प अपडेट करें</p>
+        </div>
+        <button type="button" onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="saveSettingsForm(event)" class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+          <div class="text-xs font-extrabold text-indigo-950 uppercase tracking-wider">Room 79 Configuration</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Room 79 Name</label>
+              <input type="text" id="set-r79-name" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Landlord Rent (Room 79) *</label>
+              <input type="number" id="set-r79-rent" required min="0" step="1" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-extrabold text-indigo-700" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2.5">
+          <div class="text-xs font-extrabold text-sky-950 uppercase tracking-wider">Room 76 Configuration</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Room 76 Name</label>
+              <input type="text" id="set-r76-name" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Landlord Rent (Room 76) *</label>
+              <input type="number" id="set-r76-rent" required min="0" step="1" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-extrabold text-sky-800" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-slate-800">Default / Sample Data Reset</div>
+            <div class="text-[11px] text-slate-500">अगर डेटा रीसेट करना हो तो डिफ़ॉल्ट डेटा लोड करें</div>
+          </div>
+          <button type="button" onclick="resetDemoData()" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200 rounded-xl text-xs font-bold">
+            Reset Data
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('settings-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'room_79_76_preview_v1';
+    const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    let selectedRoom = '79';
+    let rentMasked = true; // Masked by default; toggled via eye button without affecting numeric math
+    let deferredInstallPrompt = null;
+
+    function setupPWAInstallSupport() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f172a"/><rect x="24" y="24" width="144" height="144" rx="28" fill="#4f46e5"/><text x="96" y="114" font-family="Arial,sans-serif" font-size="44" font-weight="bold" fill="#ffffff" text-anchor="middle">R79/76</text></svg>`;
+        const iconDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+        const manifestObj = {
+          name: 'Room 79 & 76 Bed-Space Manager',
+          short_name: 'Room 79 & 76',
+          description: 'Bunk Beds, Rent, Advance, Water Bill & Stay Manager',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0f172a',
+          icons: [{ src: iconDataUrl, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(blob);
+        const linkEl = document.getElementById('pwa-manifest-link');
+        if (linkEl) linkEl.href = manifestUrl;
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', e => self.skipWaiting());
+            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', e => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        // Ignore if browser blocks blob manifest/sw on file://
       }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('install-app-btn');
+        if (btn) btn.textContent = '📲 Install App (Ready)';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        showToast('App successfully install हो गया!');
+      });
+    }
+
+    async function handleInstallAppClick() {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('Install शुरू हो गया है!');
+            return;
+          }
+        } catch (err) {
+          // Fallback to guide modal
+        }
+      }
+      openModal('install-modal');
+    }
+
+    function buildSlots(roomNo) {
+      const slots = [];
+      ['Ground', 'Middle', 'Upper'].forEach(tier => {
+        for (let bunk = 1; bunk <= 5; bunk++) {
+          const isStorage = tier === 'Upper' && (roomNo === '76' || bunk > 2);
+          slots.push({ slotId: `${roomNo}-B${bunk}-${tier}`, bunkNo: bunk, tier, label: `Bunk ${bunk} - ${tier}`, isStorage });
+        }
+      });
+      return slots;
+    }
+
+    function seedData() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const curYM = `${y}-${m}`;
+
+      appState = {
+        rooms: {
+          '79': { name: 'Room 79', landlordRent: 1800, slots: buildSlots('79') },
+          '76': { name: 'Room 76', landlordRent: 1800, slots: buildSlots('76') }
+        },
+        members: [
+          { id: 'm79_1', room: '79', slotId: '79-B1-Ground', name: 'Mohammad Arif', phone: '050-4128891', fixedRent: 220, drinksWater: true, joinDate: `${y}-${m}-01`, status: 'ACTIVE', isDayWise: false, stayDays: null },
+          { id: 'm79_2', room: '79', slotId: '79-B1-Middle', name: 'Rahul Sharma', phone: '055-9834120', fixedRent: 200, drinksWater: true, joinDate: `${y}-${m}-01`, status: 'ACTIVE', isDayWise: false, stayDays: null },
+          { id: 'm79_3', room: '79', slotId: '79-B1-Upper', name: 'Salman Shaikh', phone: '052-6612098', fixedRent: 170, drinksWater: false, joinDate: `${y}-${m}-01`, status: 'ACTIVE', isDayWise: false, stayDays: null },
+          { id: 'm76_1', room: '76', slotId: '76-B1-Ground', name: 'Faizan Ansari', phone: '050-7192834', fixedRent: 230, drinksWater: true, joinDate: `${y}-${m}-01`, status: 'ACTIVE', isDayWise: false, stayDays: null }
+        ],
+        advancesTaken: [
+          { id: 'adv1', memberId: 'm79_2', room: '79', forMonth: curYM, date: `${y}-${m}-02`, amount: 40 }
+        ],
+        monthlyBills: {
+          [`79_${curYM}`]: {
+            waterBill: 0,
+            waterDrinkerIds: ['m79_1', 'm79_2'],
+            bottleLogs: [{ id: 'wb1', date: `${y}-${m}-03`, bottles: 2, pricePerBottle: 15, total: 30 }],
+            payments: {
+              m79_1: { paidAmount: 235 },
+              m79_2: { paidAmount: 100 }
+            }
+          }
+        }
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function initApp() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) appState = JSON.parse(raw);
+        else seedData();
+      } catch (e) {
+        seedData();
+      }
+
+      const now = new Date();
+      const monthOpts = MONTH_NAMES.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+      const yearOpts = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => `<option value="${y}">${y}</option>`).join('');
+      ['bill-month-select', 'water-month-select'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = monthOpts;
+        el.value = now.getMonth();
+      });
+      ['bill-year-select', 'water-year-select'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = yearOpts;
+        el.value = now.getFullYear();
+      });
+
+      switchTab('dashboard');
+      selectRoom('79');
+      setupPWAInstallSupport();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      refreshAllViews();
+    }
+
+    function toggleRentMask() {
+      rentMasked = !rentMasked;
+      document.querySelectorAll('.rent-eye-btn').forEach(btn => {
+        btn.textContent = rentMasked ? '🙈 Show Rents' : '👁️ Hide Rents';
+      });
+      refreshAllViews();
+    }
+
+    function formatRentDisplay(val) {
+      const n = Number(val || 0);
+      if (rentMasked) return '••••';
+      return `₹${Number.isInteger(n) ? n.toLocaleString() : n.toFixed(2)}`;
+    }
+
+    function selectRoom(roomKey) {
+      selectedRoom = roomKey;
+      ['ALL', '79', '76'].forEach(k => {
+        const btn = document.getElementById(`room-btn-${k}`);
+        if (!btn) return;
+        if (k === roomKey) btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+        else btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+      });
+      if (roomKey === '79' || roomKey === '76') {
+        document.getElementById('water-room-select').value = roomKey;
+      }
+      refreshAllViews();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.remove('active'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.add('active');
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === targetTab;
-        btn.classList.toggle('bg-white', isActive);
-        btn.classList.toggle('text-slate-900', isActive);
-        btn.classList.toggle('shadow-sm', isActive);
-        btn.classList.toggle('text-slate-600', !isActive);
+        btn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white whitespace-nowrap';
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      if (activeBtn) activeBtn.className = 'tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-400 text-white whitespace-nowrap';
+
+      refreshAllViews();
+    }
+
+    function getTargetRooms() {
+      return selectedRoom === 'ALL' ? ['79', '76'] : [selectedRoom];
+    }
+
+    function getMonthKey(roomKey, year, monthIdx) {
+      return `${roomKey}_${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+    }
+
+    function computeRoomMonthBills(roomKey, year, monthIdx) {
+      const ym = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+      const key = getMonthKey(roomKey, year, monthIdx);
+      const members = appState.members.filter(m => m.room === roomKey);
+      const rec = appState.monthlyBills[key] || { waterBill: 0, waterDrinkerIds: null, bottleLogs: [], payments: {} };
+
+      const bottlesSum = Array.isArray(rec.bottleLogs)
+        ? rec.bottleLogs.reduce((s, b) => s + (Number(b.total) || (Number(b.bottles || 0) * Number(b.pricePerBottle || 0))), 0)
+        : 0;
+      const totalWater = Number(rec.waterBill || 0) + bottlesSum;
+
+      const drinkerSet = Array.isArray(rec.waterDrinkerIds)
+        ? new Set(rec.waterDrinkerIds)
+        : new Set(members.filter(m => m.drinksWater).map(m => m.id));
+
+      const drinkersCount = members.filter(m => drinkerSet.has(m.id)).length;
+      const perDrinker = drinkersCount > 0 && totalWater > 0 ? Math.round((totalWater / drinkersCount) * 100) / 100 : 0;
+
+      return members.map(m => {
+        const baseRent = Number(m.fixedRent || 0);
+        const isDrinker = drinkerSet.has(m.id);
+        const waterShare = isDrinker ? perDrinker : 0;
+        const advanceTaken = (appState.advancesTaken || [])
+          .filter(a => a.memberId === m.id && a.forMonth === ym)
+          .reduce((s, a) => s + Number(a.amount || 0), 0);
+
+        const netPayable = Math.max(0, Math.round((baseRent + waterShare - advanceTaken) * 100) / 100);
+        const paidAmount = Number(rec.payments?.[m.id]?.paidAmount || 0);
+        const balance = Math.max(0, Math.round((netPayable - paidAmount) * 100) / 100);
+
+        return { room: roomKey, member: m, baseRent, isDrinker, waterShare, advanceTaken, netPayable, paidAmount, balance };
+      });
+    }
+
+    function refreshAllViews() {
+      const roomKeys = getTargetRooms();
+      const now = new Date();
+      const year = now.getFullYear();
+      const monthIdx = now.getMonth();
+
+      document.getElementById('banner-room-badge').textContent = selectedRoom === 'ALL' ? 'ALL ROOMS' : `ROOM ${selectedRoom}`;
+      document.getElementById('banner-title').textContent = selectedRoom === 'ALL' ? 'Combined Room 79 & 76 Dashboard' : `Room ${selectedRoom} Dashboard`;
+
+      let landlordRent = 0;
+      let rentableCount = 0;
+      let storageCount = 0;
+      roomKeys.forEach(rk => {
+        landlordRent += Number(appState.rooms[rk]?.landlordRent || 0);
+        (appState.rooms[rk]?.slots || []).forEach(s => {
+          if (s.isStorage) storageCount++;
+          else rentableCount++;
+        });
       });
 
-      renderAll();
+      const activeMembers = appState.members.filter(m => roomKeys.includes(m.room));
+      const expectedSum = activeMembers.reduce((s, m) => s + Number(m.fixedRent || 0), 0);
+      const margin = expectedSum - landlordRent;
+      const vacantCount = Math.max(0, rentableCount - activeMembers.length);
+
+      let allRows = [];
+      roomKeys.forEach(rk => { allRows = allRows.concat(computeRoomMonthBills(rk, year, monthIdx)); });
+
+      const collected = allRows.reduce((s, r) => s + r.paidAmount, 0);
+      const shortfall = allRows.reduce((s, r) => s + r.balance, 0);
+      const shortfallCount = allRows.filter(r => r.balance > 0).length;
+
+      document.getElementById('banner-capacity-pill').textContent = selectedRoom === 'ALL'
+        ? `10 Bunk Beds • ${rentableCount} Rentable + ${storageCount} Storage Slots`
+        : `5 Bunk Beds • ${rentableCount} Rentable + ${storageCount} Storage Slots`;
+      document.getElementById('kpi-landlord-rent').textContent = formatRentDisplay(landlordRent);
+      document.getElementById('kpi-expected-rent').textContent = formatRentDisplay(expectedSum);
+      const marginBadge = document.getElementById('kpi-margin-badge');
+      if (rentMasked) {
+        marginBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700';
+        marginBadge.textContent = '••••';
+      } else if (margin >= 0) {
+        marginBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        marginBadge.textContent = `+₹${margin.toLocaleString()} Margin`;
+      } else {
+        marginBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+        marginBadge.textContent = `-₹${Math.abs(margin).toLocaleString()} Short`;
+      }
+      document.getElementById('kpi-occupancy').textContent = `${activeMembers.length} / ${rentableCount}`;
+      document.getElementById('kpi-vacant-pill').textContent = `${vacantCount} Vacant`;
+      document.getElementById('kpi-storage-hint').textContent = `${storageCount} Upper Slots सामान के लिए`;
+      document.getElementById('kpi-collected').textContent = formatRentDisplay(collected);
+      document.getElementById('kpi-month-tag').textContent = `${MONTH_NAMES[monthIdx].slice(0, 3)} ${year}`;
+      document.getElementById('kpi-shortfall').textContent = formatRentDisplay(shortfall);
+      document.getElementById('kpi-shortfall-count').textContent = `${shortfallCount} Members`;
+
+      // Dashboard Summary Table
+      const dashBody = document.getElementById('dashboard-rent-summary-body');
+      dashBody.innerHTML = allRows.length === 0
+        ? `<tr><td colspan="7" class="py-5 text-center text-slate-400">कोई सदस्य नहीं है</td></tr>`
+        : allRows.map(r => {
+          const slot = appState.rooms[r.room]?.slots.find(s => s.slotId === r.member.slotId);
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-bold">R-${r.room} • ${slot ? slot.label : ''}</td>
+              <td class="py-2.5 px-3 font-bold">${escapeHTML(r.member.name)} ${r.member.isDayWise ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">${r.member.stayDays}d</span>` : ''}</td>
+              <td class="py-2.5 px-3 font-bold text-indigo-700">${formatRentDisplay(r.baseRent)}</td>
+              <td class="py-2.5 px-3 font-bold text-amber-800">${formatRentDisplay(r.advanceTaken)}</td>
+              <td class="py-2.5 px-3 font-bold text-emerald-700">${formatRentDisplay(r.paidAmount)}</td>
+              <td class="py-2.5 px-3 font-extrabold ${r.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}">${r.balance > 0 ? formatRentDisplay(r.balance) : 'Cleared ✓'}</td>
+              <td class="py-2.5 px-3 text-right space-x-1">
+                <button type="button" onclick="openAdvanceModal('${r.member.id}')" class="px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">+Adv</button>
+                <button type="button" onclick="openPaymentModal('${r.room}', '${r.member.id}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Pay</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+      renderBunkBedsTab();
+      renderBillingTab();
+      renderWaterCalculator();
+      renderHistoryTab();
     }
 
-    function selectRoom(roomVal) {
-      selectedRoom = roomVal;
-      ['ALL', '79', '76'].forEach(r => {
-        const btn = document.getElementById('room-pill-' + r);
-        if (!btn) return;
-        const active = String(selectedRoom) === r;
-        btn.classList.toggle('bg-indigo-600', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('shadow-sm', active);
-        btn.classList.toggle('text-slate-700', !active);
-      });
-      renderAll();
-    }
-    function renderAll() {
-      const dashEl = document.getElementById('tab-dashboard');
-      if (dashEl && !dashEl.classList.contains('hidden')) {
-        dashEl.style.display = 'block';
-      }
-      try {
-        renderBannerAndKPIs();
-      } catch (err) {
-        console.error('KPI render error:', err);
-      }
-      try {
-        renderBunkBedsTab();
-      } catch (err) {
-        console.error('Bunk grid render error:', err);
-      }
-      try {
-        renderDashboardRentSummary();
-      } catch (err) {
-        console.error('Dashboard rent summary error:', err);
-      }
-      try {
-        renderBillingTab();
-        renderWaterCalculator();
-        renderAdvancesTab();
-        renderLandlordTab();
-        populateHistoryYearFilter();
-        renderHistoryTab();
-      } catch (err) {
-        console.error('Secondary tab render error:', err);
-      }
-    }
+    function renderBunkBedsTab() {
+      const container = document.getElementById('bunk-grid-container');
+      const roomKeys = getTargetRooms();
 
-    let __appInitialized = false;
-    function initApp() {
-      if (__appInitialized) {
-        switchTab('dashboard');
-        return;
-      }
-      __appInitialized = true;
-      try {
-        loadState();
-      } catch (e) {
-        console.error('loadState error:', e);
-      }
-      try {
-        if (typeof populateDateDropdowns === 'function') populateDateDropdowns();
-      } catch (e) {
-        console.error('populateDateDropdowns error:', e);
-      }
-      switchTab('dashboard');
-    }
+      // Tier color styles matching the screenshot layout
+      const tierStyles = {
+        UPPER: {
+          badge: 'bg-amber-200 text-amber-950',
+          card: 'bg-amber-50/80 border-amber-200',
+          rentText: 'text-amber-700'
+        },
+        MIDDLE: {
+          badge: 'bg-blue-200 text-blue-950',
+          card: 'bg-blue-50/75 border-blue-200',
+          rentText: 'text-blue-700'
+        },
+        GROUND: {
+          badge: 'bg-emerald-200 text-emerald-950',
+          card: 'bg-emerald-50/75 border-emerald-200',
+          rentText: 'text-emerald-700'
+        }
+      };
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initApp);
-    } else {
-      initApp();
-    }
-    window.addEventListener('load', () => {
-      if (!__appInitialized) initApp();
-      else {
-        const dashEl = document.getElementById('tab-dashboard');
-        if (dashEl && !dashEl.classList.contains('hidden')) dashEl.style.display = 'block';
-      }
-    });
+      container.innerHTML = roomKeys.map(rk => {
+        const room = appState.rooms[rk];
+        let cards = '';
+        for (let b = 1; b <= 5; b++) {
+          const tiers = ['UPPER', 'MIDDLE', 'GROUND'].map(tier => {
+            const niceTier = tier.charAt(0) + tier.slice(1).toLowerCase();
+            const slot = room.slots.find(s => s.bunkNo === b && s.tier === niceTier);
+            if (!slot) return '';
 
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">No residents for ${MONTH_NAMES[monthIdx]} ${year}.</td></tr>`;
-        return;
-      }
+            const style = tierStyles[tier];
+            const occ = appState.members.find(m => m.room === rk && m.slotId === slot.slotId);
 
-      tbody.innerHTML = rows.map(r => {
-        const m = r.member;
-        const slot = appState.rooms[r.room]?.slots.find(s => s.slotId === m.slotId);
-        const theme = getTierColorTheme(slot ? slot.tier : 'Ground', false);
-        const k = `dash_r_${year}_${monthIdx}_${m.id}`;
+            if (slot.isStorage) {
+              return `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-200 text-slate-700">${tier}</span>
+                    <span class="text-xs font-bold text-slate-800">📦 सामान के लिए (Luggage Storage)</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500">किराए के लिए नहीं (Not for Rent)</p>
+                  <button type="button" onclick="toggleSlotStorage('${rk}', '${slot.slotId}')" class="w-full py-1.5 px-2.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-700">
+                    Convert to Bed
+                  </button>
+                </div>
+              `;
+            }
 
-        const pendingBadge = r.balance > 0
-          ? `<span class="font-extrabold text-rose-600">${renderMoneyWithEye(r.balance, k + '_pend')}</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">₹0 Cleared</span>`;
+            if (occ) {
+              const isNotice = occ.status === 'ON_NOTICE';
+              return `
+                <div class="p-3 rounded-xl ${style.card} border space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${style.badge}">${tier}</span>
+                      <div class="text-sm font-extrabold text-slate-900 mt-1">${escapeHTML(occ.name)}</div>
+                      <div class="text-[11px] text-slate-600">${escapeHTML(occ.phone || '—')} • ${escapeHTML(occ.joinDate || '—')}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-sm font-extrabold ${style.rentText}">${formatRentDisplay(occ.fixedRent)}</div>
+                      <div class="text-[10px] font-bold text-slate-500">/ MONTH</div>
+                    </div>
+                  </div>
 
-        return `
-          <tr class="${r.balance > 0 ? 'bg-rose-50/35' : 'hover:bg-slate-50'}">
-            <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-white">R-${r.room}</span>
-              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${theme.badgeBg}">${slot ? slot.tier : ''}</span>
-              <span class="text-xs font-bold text-slate-700 ml-1">B${slot ? slot.bunkNo : ''}</span>
-            </td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(m.name)}</td>
-            <td class="py-2.5 px-3 font-bold text-indigo-700">${renderMoneyWithEye(r.totalPayable, k + '_tot')}</td>
-            <td class="py-2.5 px-3 font-semibold text-amber-700">${r.advanceTaken > 0 ? '-' + formatMoney(r.advanceTaken, k + '_adv') : '₹0'}</td>
-            <td class="py-2.5 px-3 font-bold text-emerald-700">${renderMoneyWithEye(r.paidAmount, k + '_paid')}</td>
-            <td class="py-2.5 px-3">${pendingBadge}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="openPaymentModal('${r.room}', '${m.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">Pay</button>
-              <button onclick="openAdvanceModal('${m.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-lg text-[11px] font-bold">Advance</button>
-            </td>
-          </tr>
-        `;
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="px-2 py-0.5 rounded bg-white/80 border border-slate-200 font-semibold text-slate-700">🛏️ बेड + गद्दा</span>
+                    <span class="px-2 py-0.5 rounded ${occ.drinksWater ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600'} font-semibold">
+                      ${occ.drinksWater ? '💧 Water: Yes' : '💧 Water: No'}
+                    </span>
+                    ${isNotice ? `<span class="px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">Notice</span>` : ''}
+                  </div>
+
+                  <div class="grid grid-cols-4 gap-1.5 pt-1">
+                    <button type="button" onclick="openEditMemberModal('${occ.id}')" class="py-1 px-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-800">
+                      ✏️ Edit
+                    </button>
+                    <button type="button" onclick="toggleMemberNotice('${occ.id}')" class="py-1 px-2 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg text-[11px] font-bold text-amber-950">
+                      Notice
+                    </button>
+                    <button type="button" onclick="openPaymentModal('${rk}', '${occ.id}')" class="py-1 px-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg text-[11px] font-bold text-indigo-800">
+                      ₹ Rent
+                    </button>
+                    <button type="button" onclick="vacateMember('${occ.id}')" class="py-1 px-2 bg-rose-100 hover:bg-rose-200 border border-rose-200 rounded-lg text-[11px] font-bold text-rose-800">
+                      Exit
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="p-3 rounded-xl bg-slate-50/90 border border-dashed border-slate-300 flex items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${style.badge}">${tier}</span>
+                  <div class="text-xs font-bold text-slate-700 mt-1">खाली बेड (Vacant Bed)</div>
+                  <div class="text-[11px] text-slate-500">किराए पर देने के लिए उपलब्ध</div>
+                </div>
+                <button type="button" onclick="openAddMemberModal('${rk}', '${slot.slotId}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shrink-0">
+                  + Assign
+                </button>
+              </div>
+            `;
+          }).join('');
+
+          cards += `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span class="text-xs font-extrabold text-slate-900">🛏️ Bunk Bed #${b}</span>
+                <span class="text-[11px] font-semibold text-slate-400">Room ${rk}</span>
+              </div>
+              ${tiers}
+            </div>
+          `;
+        }
+        return `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${cards}</div>`;
       }).join('');
     }
-<!-- ... existing code ... -->
-        const totalPayable = Math.max(0, Math.round((baseRent + waterShare + finePerHead + graceAdj) * 100) / 100);
-        const ymStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
-        const advanceTaken = (appState.advancesTaken || [])
-          .filter(a => a.memberId === m.id && a.forMonth === ymStr)
-          .reduce((sum, a) => sum + Number(a.amount || 0), 0);
 
-        const payObj = (record.payments && record.payments[m.id]) ? record.payments[m.id] : { paidAmount: 0, date: '', mode: '' };
-        const paidAmount = Number(payObj.paidAmount || 0);
-        const balance = Math.max(0, Math.round((totalPayable - advanceTaken - paidAmount) * 100) / 100);
+    function toggleSlotStorage(rk, slotId) {
+      const slot = appState.rooms[rk]?.slots.find(s => s.slotId === slotId);
+      if (!slot) return;
+      slot.isStorage = !slot.isStorage;
+      saveState();
+      showToast(slot.isStorage ? 'Slot को Luggage Storage में बदला गया।' : 'Slot को Rentable Bed में बदला गया।');
+    }
 
-        return { room: roomKey, member: m, baseRent, isDrinker, waterShare, fineShare: finePerHead, graceAdj, totalPayable, advanceTaken, paidAmount, balance, payObj };
-      });
+    function toggleMemberNotice(memberId) {
+      const m = appState.members.find(x => x.id === memberId);
+      if (!m) return;
+      m.status = m.status === 'ON_NOTICE' ? 'ACTIVE' : 'ON_NOTICE';
+      saveState();
+      showToast(`${m.name} का Notice स्टेटस अपडेट हो गया।`);
     }
-<!-- ... existing code ... -->
-            <td class="py-3 px-3 font-extrabold text-indigo-700">${renderMoneyWithEye(r.totalPayable, kPrefix + '_tot')}</td>
-            <td class="py-3 px-3">
-              <div class="text-xs font-bold text-slate-800">Paid: ${formatMoney(r.paidAmount, kPrefix + '_paid')}${r.advanceTaken > 0 ? ` • Adv: -${formatMoney(r.advanceTaken, kPrefix + '_adv')}` : ''}</div>
-              <div class="mt-0.5">${statusBadge}</div>
-            </td>
-<!-- ... existing code ... -->
-      document.getElementById('pay-summary-box').innerHTML = `
-        <div class="font-bold text-slate-900 text-sm">Room ${roomKey} • ${escapeHTML(row.member.name)}</div>
-        <div>Month: <strong>${MONTH_NAMES[monthIdx]} ${year}</strong></div>
-        <div>Fixed Rent: ₹${row.baseRent} | Water: ₹${row.waterShare} | Adj: ₹${row.fineShare + row.graceAdj}</div>
-        <div>Bill Total: <strong>₹${row.totalPayable}</strong>${row.advanceTaken > 0 ? ` | Advance Taken: <strong class="text-amber-700">-₹${row.advanceTaken}</strong>` : ''}</div>
-        <div class="text-indigo-700 font-extrabold">Net Payable After Advance: ₹${Math.max(0, row.totalPayable - row.advanceTaken)}</div>
-      `;
-      openModal('payment-modal');
+
+    function vacateMember(memberId) {
+      const idx = appState.members.findIndex(x => x.id === memberId);
+      if (idx === -1) return;
+      const removedName = appState.members[idx].name;
+      appState.members.splice(idx, 1);
+      saveState();
+      showToast(`${removedName} को बेड से Exit कर दिया गया।`);
     }
-<!-- ... existing code ... -->
-    // ==================== WATER BOTTLE LOG & CALCULATOR ====================
-    function recalcBottleEntryPreview() {
-      const bottles = Math.max(0, Number(document.getElementById('wb-bottles')?.value || 0));
-      const price = Math.max(0, Number(document.getElementById('wb-price')?.value || 0));
-      const total = Math.round(bottles * price * 100) / 100;
-      const out = document.getElementById('wb-entry-total');
-      if (out) out.textContent = formatMoney(total, 'wb_entry_prev');
+
+    function renderBillingTab() {
+      const monthIdx = Number(document.getElementById('bill-month-select').value);
+      const year = Number(document.getElementById('bill-year-select').value);
+      const roomKeys = getTargetRooms();
+      let rows = [];
+      roomKeys.forEach(rk => { rows = rows.concat(computeRoomMonthBills(rk, year, monthIdx)); });
+
+      const tbody = document.getElementById('billing-table-body');
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-3 px-3 font-bold">R-${r.room} • ${r.member.slotId.split('-')[1]}</td>
+          <td class="py-3 px-3 font-bold">${escapeHTML(r.member.name)}</td>
+          <td class="py-3 px-3 font-bold">${formatRentDisplay(r.baseRent)}</td>
+          <td class="py-3 px-3 text-sky-700 font-bold">${r.isDrinker ? formatRentDisplay(r.waterShare) : '₹0'}</td>
+          <td class="py-3 px-3 text-amber-800 font-bold">-${formatRentDisplay(r.advanceTaken)}</td>
+          <td class="py-3 px-3 font-extrabold text-indigo-700">${formatRentDisplay(r.netPayable)}</td>
+          <td class="py-3 px-3 font-bold">${formatRentDisplay(r.paidAmount)} ${r.balance > 0 ? `<span class="text-rose-600">(Short: ${formatRentDisplay(r.balance)})</span>` : '✓'}</td>
+          <td class="py-3 px-3 text-right"><button type="button" onclick="openPaymentModal('${r.room}', '${r.member.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Pay</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function updateBottleEntryPreview() {
+      const b = Number(document.getElementById('wb-bottles').value || 0);
+      const p = Number(document.getElementById('wb-price').value || 0);
+      document.getElementById('wb-entry-total').textContent = `₹${Math.round(b * p * 100) / 100}`;
     }
 
     function addWaterBottleDelivery(e) {
       e.preventDefault();
-      const roomKey = document.getElementById('water-room-select').value;
-      const monthIdx = Number(document.getElementById('water-month-select').value);
-      const year = Number(document.getElementById('water-year-select').value);
-      const billKey = getMonthBillKey(roomKey, year, monthIdx);
+      const rk = document.getElementById('water-room-select').value;
+      const mIdx = Number(document.getElementById('water-month-select').value);
+      const yr = Number(document.getElementById('water-year-select').value);
+      const key = getMonthKey(rk, yr, mIdx);
 
       const date = document.getElementById('wb-date').value;
-      const bottles = Math.max(1, Number(document.getElementById('wb-bottles').value || 1));
-      const pricePerBottle = Math.max(0, Number(document.getElementById('wb-price').value || 0));
+      const bottles = Number(document.getElementById('wb-bottles').value || 0);
+      const pricePerBottle = Number(document.getElementById('wb-price').value || 0);
       const total = Math.round(bottles * pricePerBottle * 100) / 100;
 
-      if (!appState.monthlyBills[billKey]) {
-        appState.monthlyBills[billKey] = { waterBill: 0, fineBill: 0, bottleDeliveries: [], waterDrinkerIds: null, payments: {} };
-      }
-      if (!Array.isArray(appState.monthlyBills[billKey].bottleDeliveries)) {
-        appState.monthlyBills[billKey].bottleDeliveries = [];
-      }
+      if (!appState.monthlyBills[key]) appState.monthlyBills[key] = { waterBill: 0, waterDrinkerIds: null, bottleLogs: [], payments: {} };
+      if (!Array.isArray(appState.monthlyBills[key].bottleLogs)) appState.monthlyBills[key].bottleLogs = [];
+      appState.monthlyBills[key].bottleLogs.unshift({ id: 'wb_' + Date.now(), date, bottles, pricePerBottle, total });
 
-      appState.monthlyBills[billKey].bottleDeliveries.unshift({
-        id: 'wb_' + Date.now(),
-        date,
-        bottles,
-        pricePerBottle,
-        total
-      });
-
-      const sumWater = appState.monthlyBills[billKey].bottleDeliveries.reduce((s, b) => s + Number(b.total || 0), 0);
-      appState.monthlyBills[billKey].waterBill = Math.round(sumWater * 100) / 100;
-
+      document.getElementById('wb-bottles').value = '';
+      document.getElementById('wb-price').value = '';
+      updateBottleEntryPreview();
       saveState();
-      showToast(`Added ${bottles} bottle(s) (₹${total}) & auto-split among drinkers`);
+      showToast(`${bottles} बोतल (₹${total}) auto-split हो गईं!`);
     }
 
-    function deleteWaterBottleDelivery(billKey, entryId) {
-      const rec = appState.monthlyBills[billKey];
-      if (!rec || !Array.isArray(rec.bottleDeliveries)) return;
-      rec.bottleDeliveries = rec.bottleDeliveries.filter(b => b.id !== entryId);
-      const sumWater = rec.bottleDeliveries.reduce((s, b) => s + Number(b.total || 0), 0);
-      rec.waterBill = Math.round(sumWater * 100) / 100;
+    function deleteWaterBottleLog(key, id) {
+      if (!appState.monthlyBills[key]?.bottleLogs) return;
+      appState.monthlyBills[key].bottleLogs = appState.monthlyBills[key].bottleLogs.filter(x => x.id !== id);
       saveState();
-      showToast('Bottle delivery removed & water bill recalculated', 'info');
     }
 
     function renderWaterCalculator() {
-      const roomKey = document.getElementById('water-room-select').value;
-      const monthIdx = Number(document.getElementById('water-month-select').value);
-      const year = Number(document.getElementById('water-year-select').value);
-      const billKey = getMonthBillKey(roomKey, year, monthIdx);
+      const rk = document.getElementById('water-room-select').value;
+      const mIdx = Number(document.getElementById('water-month-select').value);
+      const yr = Number(document.getElementById('water-year-select').value);
+      const key = getMonthKey(rk, yr, mIdx);
 
-      const wbDateEl = document.getElementById('wb-date');
-      if (wbDateEl && !wbDateEl.value) {
-        wbDateEl.value = new Date().toISOString().split('T')[0];
-      }
-      recalcBottleEntryPreview();
+      const wbDate = document.getElementById('wb-date');
+      if (wbDate && !wbDate.value) wbDate.value = new Date().toISOString().split('T')[0];
 
-      const present = appState.members.filter(m => m.room === roomKey && wasMemberPresentInMonth(m, year, monthIdx));
-      const record = appState.monthlyBills[billKey] || { waterBill: 0, fineBill: 0, bottleDeliveries: [], waterDrinkerIds: null, payments: {} };
-      const deliveries = Array.isArray(record.bottleDeliveries) ? record.bottleDeliveries : [];
+      const members = appState.members.filter(m => m.room === rk);
+      const rec = appState.monthlyBills[key] || { waterBill: 0, waterDrinkerIds: null, bottleLogs: [], payments: {} };
+      document.getElementById('calc-water-total').value = rec.waterBill || '';
 
-      const totalBottles = deliveries.reduce((s, d) => s + Number(d.bottles || 0), 0);
-      const deliveriesSum = deliveries.reduce((s, d) => s + Number(d.total || 0), 0);
-      const effectiveWaterBill = deliveries.length > 0 ? deliveriesSum : Number(record.waterBill || 0);
+      const drinkerSet = Array.isArray(rec.waterDrinkerIds)
+        ? new Set(rec.waterDrinkerIds)
+        : new Set(members.filter(m => m.drinksWater).map(m => m.id));
 
-      const wbSummary = document.getElementById('wb-month-summary');
-      if (wbSummary) {
-        wbSummary.textContent = `${totalBottles} Bottle(s) • ${formatMoney(effectiveWaterBill, 'wb_sum_' + billKey)} Total`;
-      }
+      document.getElementById('water-members-checklist').innerHTML = members.map(m => {
+        const checked = drinkerSet.has(m.id);
+        return `<label class="flex items-center justify-between p-3 rounded-xl border ${checked ? 'bg-sky-50 border-sky-300' : 'bg-slate-50 border-slate-200'}">
+          <span class="flex items-center gap-2 text-xs font-bold">
+            <input type="checkbox" value="${m.id}" ${checked ? 'checked' : ''} onchange="updateWaterPreviewOnly()" class="water-drinker-cb w-4 h-4" />
+            ${escapeHTML(m.name)}
+          </span>
+          <span class="water-member-share text-xs font-extrabold text-sky-700">₹0</span>
+        </label>`;
+      }).join('');
 
-      const wbTbody = document.getElementById('water-bottles-tbody');
-      if (wbTbody) {
-        if (!deliveries.length) {
-          wbTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No bottle deliveries logged for this month yet.</td></tr>`;
-        } else {
-          wbTbody.innerHTML = deliveries.map(d => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2 px-3 font-semibold text-slate-800">${formatDateDDMMYYYY(d.date)}</td>
-              <td class="py-2 px-3 font-extrabold text-sky-800">${d.bottles}</td>
-              <td class="py-2 px-3 text-slate-700">${formatMoney(d.pricePerBottle, 'wb_p_' + d.id)}</td>
-              <td class="py-2 px-3 font-extrabold text-emerald-700">${formatMoney(d.total, 'wb_t_' + d.id)}</td>
-              <td class="py-2 px-3 text-right">
-                <button type="button" onclick="deleteWaterBottleDelivery('${billKey}', '${d.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
-              </td>
-            </tr>
-          `).join('');
-        }
-      }
-
-      document.getElementById('calc-water-total').value = effectiveWaterBill || '';
-      document.getElementById('calc-fine-total').value = record.fineBill || '';
-
-      const selectedSet = Array.isArray(record.waterDrinkerIds)
-        ? new Set(record.waterDrinkerIds)
-        : new Set(present.filter(m => m.drinksWater).map(m => m.id));
-
-      const checklistEl = document.getElementById('water-members-checklist');
-      if (!present.length) {
-        checklistEl.innerHTML = `<p class="text-xs text-slate-500 col-span-full">No active residents for this room and month.</p>`;
-      } else {
-        checklistEl.innerHTML = present.map(m => {
-          const checked = selectedSet.has(m.id);
-          const slot = appState.rooms[roomKey].slots.find(s => s.slotId === m.slotId);
-          return `
-            <label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${checked ? 'bg-sky-50 border-sky-300' : 'bg-slate-50 border-slate-200 opacity-75'}">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" value="${m.id}" ${checked ? 'checked' : ''} onchange="updateWaterPreviewOnly()" class="water-drinker-cb w-4 h-4 accent-sky-600 rounded" />
-                <div>
-                  <div class="text-xs font-bold text-slate-900">${escapeHTML(m.name)}</div>
-                  <div class="text-[11px] text-slate-500">${slot ? slot.label : ''}</div>
-                </div>
-              </div>
-              <span class="water-member-share text-xs font-extrabold ${checked ? 'text-sky-700' : 'text-slate-400'}">₹0</span>
-            </label>
-          `;
+      const logs = Array.isArray(rec.bottleLogs) ? rec.bottleLogs : [];
+      document.getElementById('water-bottles-tbody').innerHTML = logs.length === 0
+        ? `<tr><td colspan="5" class="py-4 text-center text-slate-400 text-xs">कोई बोतल एंट्री नहीं है</td></tr>`
+        : logs.map(b => {
+          const tot = Number(b.total) || (Number(b.bottles || 0) * Number(b.pricePerBottle || 0));
+          return `<tr>
+            <td class="py-2 px-3">${b.date}</td>
+            <td class="py-2 px-3 font-bold">${b.bottles}</td>
+            <td class="py-2 px-3">₹${b.pricePerBottle}</td>
+            <td class="py-2 px-3 font-extrabold">₹${tot}</td>
+            <td class="py-2 px-3 text-right"><button type="button" onclick="deleteWaterBottleLog('${key}', '${b.id}')" class="text-rose-600 text-xs font-bold">Delete</button></td>
+          </tr>`;
         }).join('');
-      }
+
       updateWaterPreviewOnly();
     }
 
     function updateWaterPreviewOnly() {
-      const totalWater = Number(document.getElementById('calc-water-total').value || 0);
-      const cbs = Array.from(document.querySelectorAll('.water-drinker-cb'));
-      const totalMembers = cbs.length;
-      const checkedCbs = cbs.filter(cb => cb.checked);
-      const drinkerCount = checkedCbs.length;
-
-      const perPerson = (drinkerCount > 0 && totalWater > 0)
-        ? Math.round((totalWater / drinkerCount) * 100) / 100
+      const rk = document.getElementById('water-room-select').value;
+      const mIdx = Number(document.getElementById('water-month-select').value);
+      const yr = Number(document.getElementById('water-year-select').value);
+      const key = getMonthKey(rk, yr, mIdx);
+      const rec = appState.monthlyBills[key] || {};
+      const bottlesSum = Array.isArray(rec.bottleLogs)
+        ? rec.bottleLogs.reduce((s, b) => s + (Number(b.total) || (Number(b.bottles || 0) * Number(b.pricePerBottle || 0))), 0)
         : 0;
+      const totalWater = Number(document.getElementById('calc-water-total').value || 0) + bottlesSum;
+      const cbs = Array.from(document.querySelectorAll('.water-drinker-cb'));
+      const drinkers = cbs.filter(c => c.checked).length;
+      const perPerson = drinkers > 0 && totalWater > 0 ? Math.round((totalWater / drinkers) * 100) / 100 : 0;
 
       document.getElementById('calc-per-drinker').textContent = `₹${perPerson}`;
-      document.getElementById('calc-drinker-ratio').textContent = `(${drinkerCount} / ${totalMembers} drinking)`;
-
+      document.getElementById('calc-drinker-ratio').textContent = `(${drinkers} / ${cbs.length} drinking • Total ₹${totalWater})`;
       cbs.forEach(cb => {
         const badge = cb.closest('label').querySelector('.water-member-share');
-        if (cb.checked) {
-          badge.textContent = `₹${perPerson}`;
-          badge.className = 'water-member-share text-xs font-extrabold text-sky-700';
-        } else {
-          badge.textContent = '₹0 (No)';
-          badge.className = 'water-member-share text-xs font-semibold text-slate-400';
-        }
+        badge.textContent = cb.checked ? `💧 ₹${perPerson}` : '₹0 (No)';
       });
     }
 
     function saveWaterBillToMonth() {
-      const roomSelect = document.getElementById('water-room-select');
-      const monthSelect = document.getElementById('water-month-select');
-      const yearSelect = document.getElementById('water-year-select');
-      const roomKey = roomSelect ? roomSelect.value : (selectedRoom === 'ALL' ? '79' : selectedRoom);
-      const now = new Date();
-      const monthIdx = monthSelect ? Number(monthSelect.value) : now.getMonth();
-      const year = yearSelect ? Number(yearSelect.value) : now.getFullYear();
-      const billKey = getMonthBillKey(roomKey, year, monthIdx);
+      const rk = document.getElementById('water-room-select').value;
+      const mIdx = Number(document.getElementById('water-month-select').value);
+      const yr = Number(document.getElementById('water-year-select').value);
+      const key = getMonthKey(rk, yr, mIdx);
 
-      if (!appState.monthlyBills[billKey]) {
-        appState.monthlyBills[billKey] = { waterBill: 0, fineBill: 0, bottleDeliveries: [], waterDrinkerIds: [], payments: {} };
-      }
-      appState.monthlyBills[billKey].waterBill = Number(document.getElementById('calc-water-total')?.value || 0);
-      appState.monthlyBills[billKey].fineBill = Number(document.getElementById('calc-fine-total')?.value || 0);
-      appState.monthlyBills[billKey].waterDrinkerIds = Array.from(document.querySelectorAll('.water-drinker-cb'))
-        .filter(cb => cb.checked)
-        .map(cb => cb.value);
-
+      if (!appState.monthlyBills[key]) appState.monthlyBills[key] = { waterBill: 0, waterDrinkerIds: [], bottleLogs: [], payments: {} };
+      appState.monthlyBills[key].waterBill = Number(document.getElementById('calc-water-total').value || 0);
+      appState.monthlyBills[key].waterDrinkerIds = Array.from(document.querySelectorAll('.water-drinker-cb')).filter(c => c.checked).map(c => c.value);
       saveState();
-      showToast(`Water bill saved for Room ${roomKey}`);
+      showToast('Water bill सेव हो गया!');
     }
 
-    // ==================== ADVANCE TAKEN LOG ====================
-    function openAdvanceModal(preselectMemberId = null) {
-      const now = new Date();
-      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const roomKeys = getTargetRoomKeys();
-      const candidates = appState.members.filter(m => m.status !== 'PAST' && roomKeys.includes(m.room));
-      const allActive = candidates.length ? candidates : appState.members.filter(m => m.status !== 'PAST');
-
-      const sel = document.getElementById('adv-member-id');
-      sel.innerHTML = allActive.map(m => {
-        const slot = appState.rooms[m.room]?.slots.find(s => s.slotId === m.slotId);
-        return `<option value="${m.id}">Room ${m.room} • ${escapeHTML(m.name)} (${slot ? slot.label : ''})</option>`;
+    function renderHistoryTab() {
+      const roomKeys = getTargetRooms();
+      const list = appState.members.filter(m => roomKeys.includes(m.room));
+      document.getElementById('history-table-body').innerHTML = list.map(m => {
+        const days = Math.max(1, Math.floor((new Date() - new Date((m.joinDate || new Date().toISOString().split('T')[0]) + 'T00:00:00')) / 86400000) + 1);
+        return `<tr>
+          <td class="py-2.5 px-3 font-bold">Room ${m.room} • ${m.slotId}</td>
+          <td class="py-2.5 px-3 font-bold">${escapeHTML(m.name)}</td>
+          <td class="py-2.5 px-3">${m.joinDate || '—'}</td>
+          <td class="py-2.5 px-3 font-bold text-indigo-700">${days} दिन</td>
+          <td class="py-2.5 px-3 font-bold">${formatRentDisplay(m.fixedRent)}</td>
+        </tr>`;
       }).join('');
+    }
 
-      if (preselectMemberId && allActive.some(m => m.id === preselectMemberId)) {
-        sel.value = preselectMemberId;
+    function recalcDayWiseCalculator() {
+      const rent = Number(document.getElementById('m-rent')?.value || 0);
+      const join = document.getElementById('m-joindate')?.value;
+      const days = Math.max(1, Number(document.getElementById('m-stay-days')?.value || 1));
+      const basis = document.getElementById('m-daywise-basis')?.value || '30';
+      let div = 30;
+      if (basis === 'CALENDAR' && join) {
+        const d = new Date(join + 'T00:00:00');
+        div = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       }
-      document.getElementById('adv-for-month').value = ym;
-      document.getElementById('adv-date').value = now.toISOString().split('T')[0];
+      const perDay = rent > 0 ? Math.round((rent / div) * 100) / 100 : 0;
+      const tot = Math.round(perDay * days * 100) / 100;
+      document.getElementById('m-per-day-rate').textContent = `₹${perDay}/day`;
+      document.getElementById('m-total-days-rent').textContent = `₹${tot}`;
+      document.getElementById('m-daywise-end-date').textContent = join ? `End Date: ${addDaysISO(join, days - 1)}` : 'End Date: —';
+      return tot;
+    }
+
+    function applyDayWiseRentToField() {
+      document.getElementById('m-rent').value = recalcDayWiseCalculator();
+      showToast('Day-wise rent applied!');
+    }
+
+    function addDaysISO(iso, days) {
+      const d = new Date(iso + 'T00:00:00');
+      d.setDate(d.getDate() + Number(days || 0));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function populateAvailableSlotsDropdown(preselect = null) {
+      const rk = document.getElementById('m-room').value;
+      const editId = document.getElementById('edit-member-id').value;
+      const taken = new Set(appState.members.filter(m => m.room === rk && m.id !== editId).map(m => m.slotId));
+      const sel = document.getElementById('m-slot');
+      sel.innerHTML = appState.rooms[rk].slots.map(s => `<option value="${s.slotId}" ${s.isStorage || taken.has(s.slotId) ? 'disabled' : ''}>${s.label} ${s.isStorage ? '(Storage)' : taken.has(s.slotId) ? '(Taken)' : ''}</option>`).join('');
+      if (preselect) sel.value = preselect;
+    }
+
+    function openAddMemberModal(rk = null, slotId = null) {
+      document.getElementById('edit-member-id').value = '';
+      document.getElementById('m-name').value = '';
+      document.getElementById('m-phone').value = '';
+      document.getElementById('m-rent').value = '';
+      document.getElementById('m-joindate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('m-daywise-enabled').checked = false;
+      document.getElementById('m-room').value = rk || (selectedRoom === 'ALL' ? '79' : selectedRoom);
+      populateAvailableSlotsDropdown(slotId);
+      recalcDayWiseCalculator();
+      openModal('member-modal');
+    }
+
+    function openEditMemberModal(id) {
+      const m = appState.members.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('edit-member-id').value = m.id;
+      document.getElementById('m-room').value = m.room;
+      populateAvailableSlotsDropdown(m.slotId);
+      document.getElementById('m-name').value = m.name;
+      document.getElementById('m-phone').value = m.phone || '';
+      document.getElementById('m-rent').value = m.fixedRent;
+      document.getElementById('m-joindate').value = m.joinDate || new Date().toISOString().split('T')[0];
+      document.getElementById('m-water').value = m.drinksWater ? 'YES' : 'NO';
+      document.getElementById('m-status').value = m.status || 'ACTIVE';
+      document.getElementById('m-daywise-enabled').checked = Boolean(m.isDayWise);
+      if (m.stayDays) document.getElementById('m-stay-days').value = m.stayDays;
+      recalcDayWiseCalculator();
+      openModal('member-modal');
+    }
+
+    function saveMemberForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-member-id').value;
+      const room = document.getElementById('m-room').value;
+      const slotId = document.getElementById('m-slot').value;
+      const name = document.getElementById('m-name').value.trim();
+      const phone = document.getElementById('m-phone').value.trim();
+      const fixedRent = Number(document.getElementById('m-rent').value);
+      const joinDate = document.getElementById('m-joindate').value;
+      const drinksWater = document.getElementById('m-water').value === 'YES';
+      const status = document.getElementById('m-status').value;
+      const isDayWise = document.getElementById('m-daywise-enabled').checked;
+      const stayDays = isDayWise ? Number(document.getElementById('m-stay-days').value || 1) : null;
+
+      if (!slotId) return;
+
+      if (editId) {
+        const idx = appState.members.findIndex(x => x.id === editId);
+        if (idx !== -1) appState.members[idx] = { ...appState.members[idx], room, slotId, name, phone, fixedRent, joinDate, drinksWater, status, isDayWise, stayDays };
+      } else {
+        appState.members.push({ id: 'm_' + Date.now(), room, slotId, name, phone, fixedRent, joinDate, drinksWater, status, isDayWise, stayDays });
+      }
+      closeModal('member-modal');
+      saveState();
+      showToast('सदस्य सेव हो गया!');
+    }
+
+    function openAdvanceModal(preId = null) {
+      const list = appState.members.filter(m => getTargetRooms().includes(m.room));
+      const sel = document.getElementById('adv-member-id');
+      sel.innerHTML = list.map(m => `<option value="${m.id}">R-${m.room} • ${escapeHTML(m.name)}</option>`).join('');
+      if (preId) sel.value = preId;
+      const now = new Date();
       document.getElementById('adv-amount').value = '';
-      document.getElementById('adv-note').value = '';
+      document.getElementById('adv-for-month').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       openModal('advance-modal');
     }
 
-    function saveAdvanceTaken(e) {
+    function saveAdvanceTakenForm(e) {
       e.preventDefault();
       const memberId = document.getElementById('adv-member-id').value;
-      const member = appState.members.find(m => m.id === memberId);
-      if (!member) return;
-
+      const m = appState.members.find(x => x.id === memberId);
+      if (!m) return;
       if (!Array.isArray(appState.advancesTaken)) appState.advancesTaken = [];
       appState.advancesTaken.unshift({
         id: 'adv_' + Date.now(),
         memberId,
-        room: member.room,
+        room: m.room,
         forMonth: document.getElementById('adv-for-month').value,
-        dateTaken: document.getElementById('adv-date').value,
-        amount: Number(document.getElementById('adv-amount').value || 0),
-        note: document.getElementById('adv-note').value.trim()
+        amount: Number(document.getElementById('adv-amount').value)
       });
-
       closeModal('advance-modal');
       saveState();
-      showToast(`Recorded advance for ${member.name}`);
+      showToast('Advance महीने के किराए में adjust हो गया!');
     }
 
-    function renderAdvancesTab() {
-      const tbody = document.getElementById('advances-table-body');
-      if (!tbody) return;
-      const roomKeys = getTargetRoomKeys();
-      const list = (appState.advancesTaken || []).filter(a => roomKeys.includes(a.room));
-
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">No advance payments taken recorded yet.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = list.map(a => {
-        const m = appState.members.find(x => x.id === a.memberId);
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 font-bold text-slate-900">Room ${a.room} • ${escapeHTML(m ? m.name : a.memberId)}</td>
-            <td class="py-3 px-3 font-semibold text-indigo-700">${escapeHTML(a.forMonth)}</td>
-            <td class="py-3 px-3 text-slate-700">${formatDateDDMMYYYY(a.dateTaken)}</td>
-            <td class="py-3 px-3 font-extrabold text-amber-700">${renderMoneyWithEye(a.amount, 'adv_row_' + a.id)}</td>
-            <td class="py-3 px-3 text-xs text-slate-600">${escapeHTML(a.note || '—')}</td>
-            <td class="py-3 px-4 text-right">
-              <button onclick="deleteAdvanceEntry('${a.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+    function openPaymentModal(rk, memberId) {
+      const mIdx = Number(document.getElementById('bill-month-select').value);
+      const yr = Number(document.getElementById('bill-year-select').value);
+      const row = computeRoomMonthBills(rk, yr, mIdx).find(r => r.member.id === memberId);
+      if (!row) return;
+      document.getElementById('pay-member-id').value = `${rk}::${memberId}`;
+      document.getElementById('pay-amount').value = row.paidAmount > 0 ? row.paidAmount : row.netPayable;
+      document.getElementById('pay-summary-box').innerHTML = `<strong>${escapeHTML(row.member.name)}</strong> (Room ${rk})<br/>Net Payable: <strong>₹${row.netPayable}</strong>`;
+      openModal('payment-modal');
     }
 
-    function deleteAdvanceEntry(id) {
-      appState.advancesTaken = (appState.advancesTaken || []).filter(a => a.id !== id);
+    function saveBillPayment(e) {
+      e.preventDefault();
+      const [rk, memberId] = document.getElementById('pay-member-id').value.split('::');
+      const mIdx = Number(document.getElementById('bill-month-select').value);
+      const yr = Number(document.getElementById('bill-year-select').value);
+      const key = getMonthKey(rk, yr, mIdx);
+      if (!appState.monthlyBills[key]) appState.monthlyBills[key] = { waterBill: 0, waterDrinkerIds: null, bottleLogs: [], payments: {} };
+      appState.monthlyBills[key].payments[memberId] = { paidAmount: Number(document.getElementById('pay-amount').value || 0) };
+      closeModal('payment-modal');
       saveState();
-      showToast('Advance entry deleted', 'info');
+      showToast('Payment सेव हो गया!');
     }
 
-    // ==================== LANDLORD RENT LOG ====================
-<!-- ... existing code ... -->
-        members: [],
-        rentHistory: [],
-        landlordPayments: [],
-        advancesTaken: [],
-        monthlyBills: {},
-        updatedAt: new Date().toISOString()
-      };
-<!-- ... existing code ... -->
+    function openSettingsModal() {
+      const r79 = appState.rooms['79'] || { name: 'Room 79', landlordRent: 1800 };
+      const r76 = appState.rooms['76'] || { name: 'Room 76', landlordRent: 1800 };
+      document.getElementById('set-r79-name').value = r79.name || 'Room 79';
+      document.getElementById('set-r79-rent').value = Number(r79.landlordRent || 0);
+      document.getElementById('set-r76-name').value = r76.name || 'Room 76';
+      document.getElementById('set-r76-rent').value = Number(r76.landlordRent || 0);
+      openModal('settings-modal');
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      if (!appState.rooms['79']) appState.rooms['79'] = { name: 'Room 79', landlordRent: 1800, slots: buildSlots('79') };
+      if (!appState.rooms['76']) appState.rooms['76'] = { name: 'Room 76', landlordRent: 1800, slots: buildSlots('76') };
+
+      appState.rooms['79'].name = document.getElementById('set-r79-name').value.trim() || 'Room 79';
+      appState.rooms['79'].landlordRent = Math.max(0, Number(document.getElementById('set-r79-rent').value || 0));
+
+      appState.rooms['76'].name = document.getElementById('set-r76-name').value.trim() || 'Room 76';
+      appState.rooms['76'].landlordRent = Math.max(0, Number(document.getElementById('set-r76-rent').value || 0));
+
+      closeModal('settings-modal');
+      saveState();
+      showToast('Landlord Rent और Settings सेव हो गईं!');
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      seedData();
+      closeModal('settings-modal');
+      refreshAllViews();
+      showToast('डिफ़ॉल्ट डेटा रीसेट हो गया!');
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+    function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+    function showToast(msg) {
+      const c = document.getElementById('toast-container');
+      const d = document.createElement('div');
+      d.className = 'bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold';
+      d.textContent = msg;
+      c.appendChild(d);
+      setTimeout(() => d.remove(), 2500);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

@@ -32,6 +32,15 @@
       z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
+    .masked-amount-btn {
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 1px 6px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .masked-amount-btn:hover {
+      background-color: rgba(79, 70, 229, 0.12);
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -409,7 +418,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Rent (₹) *</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rent (AED) *</label>
             <input type="number" id="m-rent" required min="0" step="1" oninput="recalcDayWiseCalculator()" placeholder="e.g. 220" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-extrabold text-indigo-700" />
           </div>
           <div>
@@ -489,7 +498,7 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Advance (₹) *</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Advance (AED) *</label>
             <input type="number" id="adv-amount" required min="1" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-extrabold text-amber-800" />
           </div>
           <div>
@@ -516,7 +525,7 @@
         <input type="hidden" id="pay-member-id" />
         <div id="pay-summary-box" class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs"></div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Total Paid Amount (₹) *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Total Paid Amount (AED) *</label>
           <input type="number" id="pay-amount" required min="0" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-base font-extrabold text-emerald-700" />
         </div>
         <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
@@ -629,7 +638,8 @@
     const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
     let selectedRoom = '79';
-    let rentMasked = true; // Masked by default; toggled via eye button without affecting numeric math
+    let allRentsUnmasked = false; // Global toggle for Show/Hide All Rents button
+    let revealedMaskIds = new Set(); // Tracks individually clicked masked amounts
     let deferredInstallPrompt = null;
 
     function setupPWAInstallSupport() {
@@ -778,17 +788,42 @@
     }
 
     function toggleRentMask() {
-      rentMasked = !rentMasked;
+      allRentsUnmasked = !allRentsUnmasked;
+      if (!allRentsUnmasked) {
+        revealedMaskIds.clear();
+      }
       document.querySelectorAll('.rent-eye-btn').forEach(btn => {
-        btn.textContent = rentMasked ? '🙈 Show Rents' : '👁️ Hide Rents';
+        btn.textContent = allRentsUnmasked ? '👁️ Hide All Rents' : '🙈 Show All Rents';
       });
       refreshAllViews();
     }
 
-    function formatRentDisplay(val) {
+    function toggleSingleMask(maskId, event) {
+      if (event) event.stopPropagation();
+      if (revealedMaskIds.has(maskId)) {
+        revealedMaskIds.delete(maskId);
+      } else {
+        revealedMaskIds.add(maskId);
+      }
+      refreshAllViews();
+    }
+
+    function formatPlainAED(val) {
       const n = Number(val || 0);
-      if (rentMasked) return '••••';
-      return `₹${Number.isInteger(n) ? n.toLocaleString() : n.toFixed(2)}`;
+      return `AED ${Number.isInteger(n) ? n.toLocaleString() : n.toFixed(2)}`;
+    }
+
+    function formatRentDisplay(val, maskId = null) {
+      const plain = formatPlainAED(val);
+      const isRevealed = allRentsUnmasked || (maskId && revealedMaskIds.has(maskId));
+      if (isRevealed) {
+        if (maskId && !allRentsUnmasked) {
+          return `<button type="button" onclick="toggleSingleMask('${escapeHTML(maskId)}', event)" title="Click to hide" class="masked-amount-btn font-extrabold text-inherit">${plain}</button>`;
+        }
+        return plain;
+      }
+      const safeId = escapeHTML(maskId || `auto_${Math.random().toString(36).slice(2, 8)}`);
+      return `<button type="button" onclick="toggleSingleMask('${safeId}', event)" title="Click to reveal this amount" class="masked-amount-btn font-extrabold text-inherit tracking-wider">••••</button>`;
     }
 
     function selectRoom(roomKey) {
@@ -896,25 +931,26 @@
       document.getElementById('banner-capacity-pill').textContent = selectedRoom === 'ALL'
         ? `10 Bunk Beds • ${rentableCount} Rentable + ${storageCount} Storage Slots`
         : `5 Bunk Beds • ${rentableCount} Rentable + ${storageCount} Storage Slots`;
-      document.getElementById('kpi-landlord-rent').textContent = formatRentDisplay(landlordRent);
-      document.getElementById('kpi-expected-rent').textContent = formatRentDisplay(expectedSum);
+      document.getElementById('kpi-landlord-rent').innerHTML = formatRentDisplay(landlordRent, 'kpi_landlord_rent');
+      document.getElementById('kpi-expected-rent').innerHTML = formatRentDisplay(expectedSum, 'kpi_expected_rent');
       const marginBadge = document.getElementById('kpi-margin-badge');
-      if (rentMasked) {
+      const marginRevealed = allRentsUnmasked || revealedMaskIds.has('kpi_margin_badge');
+      if (!marginRevealed) {
         marginBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700';
-        marginBadge.textContent = '••••';
+        marginBadge.innerHTML = `<button type="button" onclick="toggleSingleMask('kpi_margin_badge', event)" title="Click to reveal margin" class="masked-amount-btn font-bold">••••</button>`;
       } else if (margin >= 0) {
         marginBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
-        marginBadge.textContent = `+₹${margin.toLocaleString()} Margin`;
+        marginBadge.innerHTML = `<button type="button" onclick="toggleSingleMask('kpi_margin_badge', event)" title="Click to hide" class="masked-amount-btn font-bold">+AED ${margin.toLocaleString()} Margin</button>`;
       } else {
         marginBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
-        marginBadge.textContent = `-₹${Math.abs(margin).toLocaleString()} Short`;
+        marginBadge.innerHTML = `<button type="button" onclick="toggleSingleMask('kpi_margin_badge', event)" title="Click to hide" class="masked-amount-btn font-bold">-AED ${Math.abs(margin).toLocaleString()} Short</button>`;
       }
       document.getElementById('kpi-occupancy').textContent = `${activeMembers.length} / ${rentableCount}`;
       document.getElementById('kpi-vacant-pill').textContent = `${vacantCount} Vacant`;
       document.getElementById('kpi-storage-hint').textContent = `${storageCount} Upper Slots सामान के लिए`;
-      document.getElementById('kpi-collected').textContent = formatRentDisplay(collected);
+      document.getElementById('kpi-collected').innerHTML = formatRentDisplay(collected, 'kpi_collected');
       document.getElementById('kpi-month-tag').textContent = `${MONTH_NAMES[monthIdx].slice(0, 3)} ${year}`;
-      document.getElementById('kpi-shortfall').textContent = formatRentDisplay(shortfall);
+      document.getElementById('kpi-shortfall').innerHTML = formatRentDisplay(shortfall, 'kpi_shortfall');
       document.getElementById('kpi-shortfall-count').textContent = `${shortfallCount} Members`;
 
       // Dashboard Summary Table
@@ -927,10 +963,10 @@
             <tr>
               <td class="py-2.5 px-3 font-bold">R-${r.room} • ${slot ? slot.label : ''}</td>
               <td class="py-2.5 px-3 font-bold">${escapeHTML(r.member.name)} ${r.member.isDayWise ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">${r.member.stayDays}d</span>` : ''}</td>
-              <td class="py-2.5 px-3 font-bold text-indigo-700">${formatRentDisplay(r.baseRent)}</td>
-              <td class="py-2.5 px-3 font-bold text-amber-800">${formatRentDisplay(r.advanceTaken)}</td>
-              <td class="py-2.5 px-3 font-bold text-emerald-700">${formatRentDisplay(r.paidAmount)}</td>
-              <td class="py-2.5 px-3 font-extrabold ${r.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}">${r.balance > 0 ? formatRentDisplay(r.balance) : 'Cleared ✓'}</td>
+              <td class="py-2.5 px-3 font-bold text-indigo-700">${formatRentDisplay(r.baseRent, `dash_rent_${r.member.id}`)}</td>
+              <td class="py-2.5 px-3 font-bold text-amber-800">${formatRentDisplay(r.advanceTaken, `dash_adv_${r.member.id}`)}</td>
+              <td class="py-2.5 px-3 font-bold text-emerald-700">${formatRentDisplay(r.paidAmount, `dash_paid_${r.member.id}`)}</td>
+              <td class="py-2.5 px-3 font-extrabold ${r.balance > 0 ? 'text-rose-600' : 'text-emerald-700'}">${r.balance > 0 ? formatRentDisplay(r.balance, `dash_bal_${r.member.id}`) : 'Cleared ✓'}</td>
               <td class="py-2.5 px-3 text-right space-x-1">
                 <button type="button" onclick="openAdvanceModal('${r.member.id}')" class="px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">+Adv</button>
                 <button type="button" onclick="openPaymentModal('${r.room}', '${r.member.id}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Pay</button>
@@ -1006,7 +1042,7 @@
                       <div class="text-[11px] text-slate-600">${escapeHTML(occ.phone || '—')} • ${escapeHTML(occ.joinDate || '—')}</div>
                     </div>
                     <div class="text-right">
-                      <div class="text-sm font-extrabold ${style.rentText}">${formatRentDisplay(occ.fixedRent)}</div>
+                      <div class="text-sm font-extrabold ${style.rentText}">${formatRentDisplay(occ.fixedRent, `bed_rent_${occ.id}`)}</div>
                       <div class="text-[10px] font-bold text-slate-500">/ MONTH</div>
                     </div>
                   </div>
@@ -1102,11 +1138,11 @@
         <tr>
           <td class="py-3 px-3 font-bold">R-${r.room} • ${r.member.slotId.split('-')[1]}</td>
           <td class="py-3 px-3 font-bold">${escapeHTML(r.member.name)}</td>
-          <td class="py-3 px-3 font-bold">${formatRentDisplay(r.baseRent)}</td>
-          <td class="py-3 px-3 text-sky-700 font-bold">${r.isDrinker ? formatRentDisplay(r.waterShare) : '₹0'}</td>
-          <td class="py-3 px-3 text-amber-800 font-bold">-${formatRentDisplay(r.advanceTaken)}</td>
-          <td class="py-3 px-3 font-extrabold text-indigo-700">${formatRentDisplay(r.netPayable)}</td>
-          <td class="py-3 px-3 font-bold">${formatRentDisplay(r.paidAmount)} ${r.balance > 0 ? `<span class="text-rose-600">(Short: ${formatRentDisplay(r.balance)})</span>` : '✓'}</td>
+          <td class="py-3 px-3 font-bold">${formatRentDisplay(r.baseRent, `bill_rent_${r.member.id}`)}</td>
+          <td class="py-3 px-3 text-sky-700 font-bold">${r.isDrinker ? formatRentDisplay(r.waterShare, `bill_water_${r.member.id}`) : 'AED 0'}</td>
+          <td class="py-3 px-3 text-amber-800 font-bold">-${formatRentDisplay(r.advanceTaken, `bill_adv_${r.member.id}`)}</td>
+          <td class="py-3 px-3 font-extrabold text-indigo-700">${formatRentDisplay(r.netPayable, `bill_net_${r.member.id}`)}</td>
+          <td class="py-3 px-3 font-bold">${formatRentDisplay(r.paidAmount, `bill_paid_${r.member.id}`)} ${r.balance > 0 ? `<span class="text-rose-600">(Short: ${formatRentDisplay(r.balance, `bill_short_${r.member.id}`)})</span>` : '✓'}</td>
           <td class="py-3 px-3 text-right"><button type="button" onclick="openPaymentModal('${r.room}', '${r.member.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Pay</button></td>
         </tr>
       `).join('');
@@ -1237,7 +1273,7 @@
           <td class="py-2.5 px-3 font-bold">${escapeHTML(m.name)}</td>
           <td class="py-2.5 px-3">${m.joinDate || '—'}</td>
           <td class="py-2.5 px-3 font-bold text-indigo-700">${days} दिन</td>
-          <td class="py-2.5 px-3 font-bold">${formatRentDisplay(m.fixedRent)}</td>
+          <td class="py-2.5 px-3 font-bold">${formatRentDisplay(m.fixedRent, `hist_rent_${m.id}`)}</td>
         </tr>`;
       }).join('');
     }
@@ -1374,7 +1410,7 @@
       if (!row) return;
       document.getElementById('pay-member-id').value = `${rk}::${memberId}`;
       document.getElementById('pay-amount').value = row.paidAmount > 0 ? row.paidAmount : row.netPayable;
-      document.getElementById('pay-summary-box').innerHTML = `<strong>${escapeHTML(row.member.name)}</strong> (Room ${rk})<br/>Net Payable: <strong>₹${row.netPayable}</strong>`;
+      document.getElementById('pay-summary-box').innerHTML = `<strong>${escapeHTML(row.member.name)}</strong> (Room ${rk})<br/>Net Payable: <strong>${formatPlainAED(row.netPayable)}</strong>`;
       openModal('payment-modal');
     }
 

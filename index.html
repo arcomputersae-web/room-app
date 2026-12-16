@@ -1,0 +1,677 @@
+<!-- ==================== TAB 1: DASHBOARD & BUNK BEDS ==================== -->
+    <section id="tab-dashboard" class="tab-content space-y-5">
+      <!-- Room Dashboard Banner + KPI Strip -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="dash-room-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Room Dashboard</h2>
+              <span id="dash-room-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Active</span>
+            </div>
+            <p id="dash-room-subtitle" class="text-xs text-slate-500 mt-0.5">Bunk layout, rent collection, advance taken, and pending balance</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleAllRentPrivacy()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-slate-200 transition">
+              👁️ Toggle Rent Visibility
+            </button>
+            <button onclick="openAdvanceModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm transition">
+              + Advance Taken
+            </button>
+            <button onclick="switchTab('billing')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+              Open Billing →
+            </button>
+          </div>
+        </div>
+
+        <div id="dash-kpi-grid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Bunk Grid Container -->
+      <div id="bunk-grid-container" class="space-y-6"></div>
+
+      <!-- Dashboard Resident Paid & Pending Rent Overview -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Resident Rent Paid, Advance & Pending Summary</h3>
+            <p class="text-xs text-slate-500">Live view of each resident's monthly/stay rent, advance taken, paid amount, and pending balance.</p>
+          </div>
+          <span id="dash-rent-month-badge" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">Current Month</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-2.5 px-3">Room & Slot</th>
+                <th class="py-2.5 px-3">Resident</th>
+                <th class="py-2.5 px-3">Bill Total</th>
+                <th class="py-2.5 px-3">Advance Taken</th>
+                <th class="py-2.5 px-3">Paid</th>
+                <th class="py-2.5 px-3">Pending</th>
+                <th class="py-2.5 px-3 text-right">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="dash-rent-summary-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MONTHLY & DAY-WISE BILLING ==================== -->
+<!-- ... existing code ... -->
+                <th class="py-3 px-3">Total Payable</th>
+                <th class="py-3 px-3">Adv / Paid vs Shortfall</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="billing-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WATER BOTTLE DELIVERIES & SELECTIVE SPLIT ==================== -->
+    <section id="tab-water" class="tab-content hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Water Bottle Delivery Log & Drinker Auto-Split</h3>
+            <p class="text-xs text-slate-500">Log delivery date, bottle count, and bottle price—total bottle cost auto-splits equally among residents who drink water.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="water-room-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-bold outline-none">
+              <option value="79">Room 79</option>
+              <option value="76">Room 76</option>
+            </select>
+            <select id="water-month-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold outline-none"></select>
+            <select id="water-year-select" onchange="renderWaterCalculator()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold outline-none"></select>
+          </div>
+        </div>
+
+        <!-- Add Bottle Delivery Form -->
+        <form onsubmit="addWaterBottleDelivery(event)" class="bg-sky-50/80 border border-sky-200 rounded-xl p-3.5 space-y-3">
+          <div class="text-xs font-extrabold text-sky-950 uppercase tracking-wider">+ Log Water Bottle Delivery</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div>
+              <label class="block text-[11px] font-bold text-sky-950 mb-1">Delivery Date *</label>
+              <input type="date" id="wb-date" required class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-xs font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-sky-950 mb-1">Bottles Delivered *</label>
+              <input type="number" id="wb-bottles" required min="1" step="1" value="2" oninput="recalcBottleEntryPreview()" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-sm font-extrabold text-slate-900 outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-sky-950 mb-1">Price / Bottle (₹) *</label>
+              <input type="number" id="wb-price" required min="0" step="0.5" value="15" oninput="recalcBottleEntryPreview()" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-sm font-extrabold text-indigo-700 outline-none" />
+            </div>
+            <div class="bg-white border border-sky-200 rounded-xl px-3 py-2">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Entry Amount</div>
+              <div id="wb-entry-total" class="text-sm font-extrabold text-emerald-700">₹30</div>
+            </div>
+            <div>
+              <button type="submit" class="w-full py-2.5 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition">
+                + Add & Auto-Split
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Bottle Deliveries Table for Selected Room & Month -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-800">Bottle Deliveries This Month</span>
+            <span id="wb-month-summary" class="text-xs font-bold text-sky-800">0 Bottles • ₹0 Total</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                  <th class="py-2 px-3">Date</th>
+                  <th class="py-2 px-3">Bottles</th>
+                  <th class="py-2 px-3">Price / Bottle</th>
+                  <th class="py-2 px-3">Total Cost</th>
+                  <th class="py-2 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="water-bottles-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
+            <label class="block text-xs font-bold text-sky-900 mb-1">Total Room Water Bill (₹)</label>
+            <input type="number" id="calc-water-total" min="0" step="1" oninput="updateWaterPreviewOnly()" placeholder="e.g. 100" class="w-full px-3 py-2 bg-white border border-sky-300 rounded-xl text-base font-extrabold text-slate-900 outline-none" />
+            <p class="text-[11px] text-sky-700 mt-1">Auto-summed from bottle deliveries (or edit manually)</p>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <label class="block text-xs font-bold text-amber-900 mb-1">Common Fine / Notice Charge (₹)</label>
+            <input type="number" id="calc-fine-total" min="0" step="1" oninput="updateWaterPreviewOnly()" placeholder="0" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-base font-extrabold text-slate-900 outline-none" />
+            <p class="text-[11px] text-amber-800 mt-1">Split equally across all active residents in the room</p>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold text-emerald-900">Share Per Drinker</span>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="calc-per-drinker" class="text-2xl font-extrabold text-emerald-700">₹0</span>
+                <span id="calc-drinker-ratio" class="text-xs font-semibold text-emerald-800">(0 / 0 drinking)</span>
+              </div>
+            </div>
+            <button onclick="saveWaterBillToMonth()" class="mt-3 w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+              Apply & Save to Month Bill
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Select Residents Who Drink Water</h4>
+          <div id="water-members-checklist" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4B: ADVANCE TAKEN LOG ==================== -->
+    <section id="tab-advances" class="tab-content hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Advance Payments Taken by Residents</h3>
+          <p class="text-xs text-slate-500">Record money/advance taken by residents from you—automatically deducted from their selected month's rent bill.</p>
+        </div>
+        <button onclick="openAdvanceModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition">
+          + Record Advance Taken
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3 px-4">Room & Resident</th>
+                <th class="py-3 px-3">Adjusted Month</th>
+                <th class="py-3 px-3">Date Taken</th>
+                <th class="py-3 px-3">Amount</th>
+                <th class="py-3 px-3">Note</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="advances-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Advance Taken Modal -->
+    <div id="advance-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+        <div class="px-5 py-4 bg-amber-500 text-white flex items-center justify-between">
+          <h3 class="font-bold text-base">Record Advance Taken by Resident</h3>
+          <button type="button" onclick="closeModal('advance-modal')" class="text-white/80 hover:text-white text-xl font-bold leading-none">&times;</button>
+        </div>
+        <form onsubmit="saveAdvanceTaken(event)" class="p-5 space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Resident *</label>
+            <select id="adv-member-id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Deduct From Month *</label>
+              <input type="month" id="adv-for-month" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Date Taken *</label>
+              <input type="date" id="adv-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Advance Amount (₹) *</label>
+            <input type="number" id="adv-amount" required min="1" step="1" placeholder="e.g. 200" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-extrabold text-amber-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Note (Optional)</label>
+            <input type="text" id="adv-note" placeholder="e.g. Personal emergency / cash given" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none" />
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeModal('advance-modal')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm">Save Advance</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    // ==================== TAB & ROOM SWITCHING ====================
+    function switchTab(tabName) {
+      const targetTab = tabName || 'dashboard';
+      document.querySelectorAll('.tab-content').forEach(el => {
+        el.classList.add('hidden');
+        el.style.display = 'none';
+      });
+      const activeSection = document.getElementById('tab-' + targetTab) || document.getElementById('tab-dashboard');
+      if (activeSection) {
+        activeSection.classList.remove('hidden');
+        activeSection.style.display = 'block';
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === targetTab;
+        btn.classList.toggle('bg-white', isActive);
+        btn.classList.toggle('text-slate-900', isActive);
+        btn.classList.toggle('shadow-sm', isActive);
+        btn.classList.toggle('text-slate-600', !isActive);
+      });
+
+      renderAll();
+    }
+
+    function selectRoom(roomVal) {
+      selectedRoom = roomVal;
+      ['ALL', '79', '76'].forEach(r => {
+        const btn = document.getElementById('room-pill-' + r);
+        if (!btn) return;
+        const active = String(selectedRoom) === r;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-700', !active);
+      });
+      renderAll();
+    }
+    function renderAll() {
+      const dashEl = document.getElementById('tab-dashboard');
+      if (dashEl && !dashEl.classList.contains('hidden')) {
+        dashEl.style.display = 'block';
+      }
+      try {
+        renderBannerAndKPIs();
+      } catch (err) {
+        console.error('KPI render error:', err);
+      }
+      try {
+        renderBunkBedsTab();
+      } catch (err) {
+        console.error('Bunk grid render error:', err);
+      }
+      try {
+        renderDashboardRentSummary();
+      } catch (err) {
+        console.error('Dashboard rent summary error:', err);
+      }
+      try {
+        renderBillingTab();
+        renderWaterCalculator();
+        renderAdvancesTab();
+        renderLandlordTab();
+        populateHistoryYearFilter();
+        renderHistoryTab();
+      } catch (err) {
+        console.error('Secondary tab render error:', err);
+      }
+    }
+
+    let __appInitialized = false;
+    function initApp() {
+      if (__appInitialized) {
+        switchTab('dashboard');
+        return;
+      }
+      __appInitialized = true;
+      try {
+        loadState();
+      } catch (e) {
+        console.error('loadState error:', e);
+      }
+      try {
+        if (typeof populateDateDropdowns === 'function') populateDateDropdowns();
+      } catch (e) {
+        console.error('populateDateDropdowns error:', e);
+      }
+      switchTab('dashboard');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', () => {
+      if (!__appInitialized) initApp();
+      else {
+        const dashEl = document.getElementById('tab-dashboard');
+        if (dashEl && !dashEl.classList.contains('hidden')) dashEl.style.display = 'block';
+      }
+    });
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">No residents for ${MONTH_NAMES[monthIdx]} ${year}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const m = r.member;
+        const slot = appState.rooms[r.room]?.slots.find(s => s.slotId === m.slotId);
+        const theme = getTierColorTheme(slot ? slot.tier : 'Ground', false);
+        const k = `dash_r_${year}_${monthIdx}_${m.id}`;
+
+        const pendingBadge = r.balance > 0
+          ? `<span class="font-extrabold text-rose-600">${renderMoneyWithEye(r.balance, k + '_pend')}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">₹0 Cleared</span>`;
+
+        return `
+          <tr class="${r.balance > 0 ? 'bg-rose-50/35' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-white">R-${r.room}</span>
+              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${theme.badgeBg}">${slot ? slot.tier : ''}</span>
+              <span class="text-xs font-bold text-slate-700 ml-1">B${slot ? slot.bunkNo : ''}</span>
+            </td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(m.name)}</td>
+            <td class="py-2.5 px-3 font-bold text-indigo-700">${renderMoneyWithEye(r.totalPayable, k + '_tot')}</td>
+            <td class="py-2.5 px-3 font-semibold text-amber-700">${r.advanceTaken > 0 ? '-' + formatMoney(r.advanceTaken, k + '_adv') : '₹0'}</td>
+            <td class="py-2.5 px-3 font-bold text-emerald-700">${renderMoneyWithEye(r.paidAmount, k + '_paid')}</td>
+            <td class="py-2.5 px-3">${pendingBadge}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="openPaymentModal('${r.room}', '${m.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">Pay</button>
+              <button onclick="openAdvanceModal('${m.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-lg text-[11px] font-bold">Advance</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+<!-- ... existing code ... -->
+        const totalPayable = Math.max(0, Math.round((baseRent + waterShare + finePerHead + graceAdj) * 100) / 100);
+        const ymStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+        const advanceTaken = (appState.advancesTaken || [])
+          .filter(a => a.memberId === m.id && a.forMonth === ymStr)
+          .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+
+        const payObj = (record.payments && record.payments[m.id]) ? record.payments[m.id] : { paidAmount: 0, date: '', mode: '' };
+        const paidAmount = Number(payObj.paidAmount || 0);
+        const balance = Math.max(0, Math.round((totalPayable - advanceTaken - paidAmount) * 100) / 100);
+
+        return { room: roomKey, member: m, baseRent, isDrinker, waterShare, fineShare: finePerHead, graceAdj, totalPayable, advanceTaken, paidAmount, balance, payObj };
+      });
+    }
+<!-- ... existing code ... -->
+            <td class="py-3 px-3 font-extrabold text-indigo-700">${renderMoneyWithEye(r.totalPayable, kPrefix + '_tot')}</td>
+            <td class="py-3 px-3">
+              <div class="text-xs font-bold text-slate-800">Paid: ${formatMoney(r.paidAmount, kPrefix + '_paid')}${r.advanceTaken > 0 ? ` • Adv: -${formatMoney(r.advanceTaken, kPrefix + '_adv')}` : ''}</div>
+              <div class="mt-0.5">${statusBadge}</div>
+            </td>
+<!-- ... existing code ... -->
+      document.getElementById('pay-summary-box').innerHTML = `
+        <div class="font-bold text-slate-900 text-sm">Room ${roomKey} • ${escapeHTML(row.member.name)}</div>
+        <div>Month: <strong>${MONTH_NAMES[monthIdx]} ${year}</strong></div>
+        <div>Fixed Rent: ₹${row.baseRent} | Water: ₹${row.waterShare} | Adj: ₹${row.fineShare + row.graceAdj}</div>
+        <div>Bill Total: <strong>₹${row.totalPayable}</strong>${row.advanceTaken > 0 ? ` | Advance Taken: <strong class="text-amber-700">-₹${row.advanceTaken}</strong>` : ''}</div>
+        <div class="text-indigo-700 font-extrabold">Net Payable After Advance: ₹${Math.max(0, row.totalPayable - row.advanceTaken)}</div>
+      `;
+      openModal('payment-modal');
+    }
+<!-- ... existing code ... -->
+    // ==================== WATER BOTTLE LOG & CALCULATOR ====================
+    function recalcBottleEntryPreview() {
+      const bottles = Math.max(0, Number(document.getElementById('wb-bottles')?.value || 0));
+      const price = Math.max(0, Number(document.getElementById('wb-price')?.value || 0));
+      const total = Math.round(bottles * price * 100) / 100;
+      const out = document.getElementById('wb-entry-total');
+      if (out) out.textContent = formatMoney(total, 'wb_entry_prev');
+    }
+
+    function addWaterBottleDelivery(e) {
+      e.preventDefault();
+      const roomKey = document.getElementById('water-room-select').value;
+      const monthIdx = Number(document.getElementById('water-month-select').value);
+      const year = Number(document.getElementById('water-year-select').value);
+      const billKey = getMonthBillKey(roomKey, year, monthIdx);
+
+      const date = document.getElementById('wb-date').value;
+      const bottles = Math.max(1, Number(document.getElementById('wb-bottles').value || 1));
+      const pricePerBottle = Math.max(0, Number(document.getElementById('wb-price').value || 0));
+      const total = Math.round(bottles * pricePerBottle * 100) / 100;
+
+      if (!appState.monthlyBills[billKey]) {
+        appState.monthlyBills[billKey] = { waterBill: 0, fineBill: 0, bottleDeliveries: [], waterDrinkerIds: null, payments: {} };
+      }
+      if (!Array.isArray(appState.monthlyBills[billKey].bottleDeliveries)) {
+        appState.monthlyBills[billKey].bottleDeliveries = [];
+      }
+
+      appState.monthlyBills[billKey].bottleDeliveries.unshift({
+        id: 'wb_' + Date.now(),
+        date,
+        bottles,
+        pricePerBottle,
+        total
+      });
+
+      const sumWater = appState.monthlyBills[billKey].bottleDeliveries.reduce((s, b) => s + Number(b.total || 0), 0);
+      appState.monthlyBills[billKey].waterBill = Math.round(sumWater * 100) / 100;
+
+      saveState();
+      showToast(`Added ${bottles} bottle(s) (₹${total}) & auto-split among drinkers`);
+    }
+
+    function deleteWaterBottleDelivery(billKey, entryId) {
+      const rec = appState.monthlyBills[billKey];
+      if (!rec || !Array.isArray(rec.bottleDeliveries)) return;
+      rec.bottleDeliveries = rec.bottleDeliveries.filter(b => b.id !== entryId);
+      const sumWater = rec.bottleDeliveries.reduce((s, b) => s + Number(b.total || 0), 0);
+      rec.waterBill = Math.round(sumWater * 100) / 100;
+      saveState();
+      showToast('Bottle delivery removed & water bill recalculated', 'info');
+    }
+
+    function renderWaterCalculator() {
+      const roomKey = document.getElementById('water-room-select').value;
+      const monthIdx = Number(document.getElementById('water-month-select').value);
+      const year = Number(document.getElementById('water-year-select').value);
+      const billKey = getMonthBillKey(roomKey, year, monthIdx);
+
+      const wbDateEl = document.getElementById('wb-date');
+      if (wbDateEl && !wbDateEl.value) {
+        wbDateEl.value = new Date().toISOString().split('T')[0];
+      }
+      recalcBottleEntryPreview();
+
+      const present = appState.members.filter(m => m.room === roomKey && wasMemberPresentInMonth(m, year, monthIdx));
+      const record = appState.monthlyBills[billKey] || { waterBill: 0, fineBill: 0, bottleDeliveries: [], waterDrinkerIds: null, payments: {} };
+      const deliveries = Array.isArray(record.bottleDeliveries) ? record.bottleDeliveries : [];
+
+      const totalBottles = deliveries.reduce((s, d) => s + Number(d.bottles || 0), 0);
+      const deliveriesSum = deliveries.reduce((s, d) => s + Number(d.total || 0), 0);
+      const effectiveWaterBill = deliveries.length > 0 ? deliveriesSum : Number(record.waterBill || 0);
+
+      const wbSummary = document.getElementById('wb-month-summary');
+      if (wbSummary) {
+        wbSummary.textContent = `${totalBottles} Bottle(s) • ${formatMoney(effectiveWaterBill, 'wb_sum_' + billKey)} Total`;
+      }
+
+      const wbTbody = document.getElementById('water-bottles-tbody');
+      if (wbTbody) {
+        if (!deliveries.length) {
+          wbTbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No bottle deliveries logged for this month yet.</td></tr>`;
+        } else {
+          wbTbody.innerHTML = deliveries.map(d => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-semibold text-slate-800">${formatDateDDMMYYYY(d.date)}</td>
+              <td class="py-2 px-3 font-extrabold text-sky-800">${d.bottles}</td>
+              <td class="py-2 px-3 text-slate-700">${formatMoney(d.pricePerBottle, 'wb_p_' + d.id)}</td>
+              <td class="py-2 px-3 font-extrabold text-emerald-700">${formatMoney(d.total, 'wb_t_' + d.id)}</td>
+              <td class="py-2 px-3 text-right">
+                <button type="button" onclick="deleteWaterBottleDelivery('${billKey}', '${d.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      document.getElementById('calc-water-total').value = effectiveWaterBill || '';
+      document.getElementById('calc-fine-total').value = record.fineBill || '';
+
+      const selectedSet = Array.isArray(record.waterDrinkerIds)
+        ? new Set(record.waterDrinkerIds)
+        : new Set(present.filter(m => m.drinksWater).map(m => m.id));
+
+      const checklistEl = document.getElementById('water-members-checklist');
+      if (!present.length) {
+        checklistEl.innerHTML = `<p class="text-xs text-slate-500 col-span-full">No active residents for this room and month.</p>`;
+      } else {
+        checklistEl.innerHTML = present.map(m => {
+          const checked = selectedSet.has(m.id);
+          const slot = appState.rooms[roomKey].slots.find(s => s.slotId === m.slotId);
+          return `
+            <label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ${checked ? 'bg-sky-50 border-sky-300' : 'bg-slate-50 border-slate-200 opacity-75'}">
+              <div class="flex items-center gap-2.5">
+                <input type="checkbox" value="${m.id}" ${checked ? 'checked' : ''} onchange="updateWaterPreviewOnly()" class="water-drinker-cb w-4 h-4 accent-sky-600 rounded" />
+                <div>
+                  <div class="text-xs font-bold text-slate-900">${escapeHTML(m.name)}</div>
+                  <div class="text-[11px] text-slate-500">${slot ? slot.label : ''}</div>
+                </div>
+              </div>
+              <span class="water-member-share text-xs font-extrabold ${checked ? 'text-sky-700' : 'text-slate-400'}">₹0</span>
+            </label>
+          `;
+        }).join('');
+      }
+      updateWaterPreviewOnly();
+    }
+
+    function updateWaterPreviewOnly() {
+      const totalWater = Number(document.getElementById('calc-water-total').value || 0);
+      const cbs = Array.from(document.querySelectorAll('.water-drinker-cb'));
+      const totalMembers = cbs.length;
+      const checkedCbs = cbs.filter(cb => cb.checked);
+      const drinkerCount = checkedCbs.length;
+
+      const perPerson = (drinkerCount > 0 && totalWater > 0)
+        ? Math.round((totalWater / drinkerCount) * 100) / 100
+        : 0;
+
+      document.getElementById('calc-per-drinker').textContent = `₹${perPerson}`;
+      document.getElementById('calc-drinker-ratio').textContent = `(${drinkerCount} / ${totalMembers} drinking)`;
+
+      cbs.forEach(cb => {
+        const badge = cb.closest('label').querySelector('.water-member-share');
+        if (cb.checked) {
+          badge.textContent = `₹${perPerson}`;
+          badge.className = 'water-member-share text-xs font-extrabold text-sky-700';
+        } else {
+          badge.textContent = '₹0 (No)';
+          badge.className = 'water-member-share text-xs font-semibold text-slate-400';
+        }
+      });
+    }
+
+    function saveWaterBillToMonth() {
+      const roomSelect = document.getElementById('water-room-select');
+      const monthSelect = document.getElementById('water-month-select');
+      const yearSelect = document.getElementById('water-year-select');
+      const roomKey = roomSelect ? roomSelect.value : (selectedRoom === 'ALL' ? '79' : selectedRoom);
+      const now = new Date();
+      const monthIdx = monthSelect ? Number(monthSelect.value) : now.getMonth();
+      const year = yearSelect ? Number(yearSelect.value) : now.getFullYear();
+      const billKey = getMonthBillKey(roomKey, year, monthIdx);
+
+      if (!appState.monthlyBills[billKey]) {
+        appState.monthlyBills[billKey] = { waterBill: 0, fineBill: 0, bottleDeliveries: [], waterDrinkerIds: [], payments: {} };
+      }
+      appState.monthlyBills[billKey].waterBill = Number(document.getElementById('calc-water-total')?.value || 0);
+      appState.monthlyBills[billKey].fineBill = Number(document.getElementById('calc-fine-total')?.value || 0);
+      appState.monthlyBills[billKey].waterDrinkerIds = Array.from(document.querySelectorAll('.water-drinker-cb'))
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+
+      saveState();
+      showToast(`Water bill saved for Room ${roomKey}`);
+    }
+
+    // ==================== ADVANCE TAKEN LOG ====================
+    function openAdvanceModal(preselectMemberId = null) {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const roomKeys = getTargetRoomKeys();
+      const candidates = appState.members.filter(m => m.status !== 'PAST' && roomKeys.includes(m.room));
+      const allActive = candidates.length ? candidates : appState.members.filter(m => m.status !== 'PAST');
+
+      const sel = document.getElementById('adv-member-id');
+      sel.innerHTML = allActive.map(m => {
+        const slot = appState.rooms[m.room]?.slots.find(s => s.slotId === m.slotId);
+        return `<option value="${m.id}">Room ${m.room} • ${escapeHTML(m.name)} (${slot ? slot.label : ''})</option>`;
+      }).join('');
+
+      if (preselectMemberId && allActive.some(m => m.id === preselectMemberId)) {
+        sel.value = preselectMemberId;
+      }
+      document.getElementById('adv-for-month').value = ym;
+      document.getElementById('adv-date').value = now.toISOString().split('T')[0];
+      document.getElementById('adv-amount').value = '';
+      document.getElementById('adv-note').value = '';
+      openModal('advance-modal');
+    }
+
+    function saveAdvanceTaken(e) {
+      e.preventDefault();
+      const memberId = document.getElementById('adv-member-id').value;
+      const member = appState.members.find(m => m.id === memberId);
+      if (!member) return;
+
+      if (!Array.isArray(appState.advancesTaken)) appState.advancesTaken = [];
+      appState.advancesTaken.unshift({
+        id: 'adv_' + Date.now(),
+        memberId,
+        room: member.room,
+        forMonth: document.getElementById('adv-for-month').value,
+        dateTaken: document.getElementById('adv-date').value,
+        amount: Number(document.getElementById('adv-amount').value || 0),
+        note: document.getElementById('adv-note').value.trim()
+      });
+
+      closeModal('advance-modal');
+      saveState();
+      showToast(`Recorded advance for ${member.name}`);
+    }
+
+    function renderAdvancesTab() {
+      const tbody = document.getElementById('advances-table-body');
+      if (!tbody) return;
+      const roomKeys = getTargetRoomKeys();
+      const list = (appState.advancesTaken || []).filter(a => roomKeys.includes(a.room));
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">No advance payments taken recorded yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(a => {
+        const m = appState.members.find(x => x.id === a.memberId);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-slate-900">Room ${a.room} • ${escapeHTML(m ? m.name : a.memberId)}</td>
+            <td class="py-3 px-3 font-semibold text-indigo-700">${escapeHTML(a.forMonth)}</td>
+            <td class="py-3 px-3 text-slate-700">${formatDateDDMMYYYY(a.dateTaken)}</td>
+            <td class="py-3 px-3 font-extrabold text-amber-700">${renderMoneyWithEye(a.amount, 'adv_row_' + a.id)}</td>
+            <td class="py-3 px-3 text-xs text-slate-600">${escapeHTML(a.note || '—')}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="deleteAdvanceEntry('${a.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function deleteAdvanceEntry(id) {
+      appState.advancesTaken = (appState.advancesTaken || []).filter(a => a.id !== id);
+      saveState();
+      showToast('Advance entry deleted', 'info');
+    }
+
+    // ==================== LANDLORD RENT LOG ====================
+<!-- ... existing code ... -->
+        members: [],
+        rentHistory: [],
+        landlordPayments: [],
+        advancesTaken: [],
+        monthlyBills: {},
+        updatedAt: new Date().toISOString()
+      };
+<!-- ... existing code ... -->
